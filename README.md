@@ -1,38 +1,20 @@
-# Binance-Hack
+# Binance-Hack: FirstRupee
 
-Our entry for the [BNB Privacy Hackathon](https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon), hosted by BNB Chain on HackQuest: privacy-first payments, DeFi, wallets and agents on BNB Chain.
+Entry for the [BNB Privacy Hackathon](https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon), Zama track.
 
-> **Status:** planning. No code yet. The project idea and track are still being decided.
+**Problem:** an honest P2P seller learns who really paid only after the money is in their bank account, where one bad credit can get it frozen.
 
-## Key dates (2026-2027)
+**Solution:** the buyer sends Rs 1 before the large payment, and sellers share encrypted warnings about payer accounts. The seller also keeps a record of what they checked.
 
-| Milestone | Date |
-| --- | --- |
-| Registration and submission open | Dec 15, 2026 |
-| **Submission deadline** | **Jan 15, 2027** |
-| Reward announcement | Jan 22, 2027 |
+> **Status:** design stage. No code has been built or tested yet. "FirstRupee" is a working name. Not affiliated with Binance, and not legal advice.
 
-## Tracks
+## Docs
 
-| Track | Prize (USD) | Core tech |
-| --- | --- | --- |
-| NEAR Intents: Confidential Intents | 10,000 | NEAR Intents SDK |
-| Zama: Confidential Onchain Finance | 10,000 | Zama Protocol (FHE), BSC testnet |
-| Shielded Labs x NoirWallet: ZEC on BNB Chain | 10,000 | Zcash Wallet Adapter |
-| AnomaPay: Onchain Privacy Made Easy | 10,000 | AnomaApp SDK |
-| Nym: Network Privacy | 10,000 | mix-fetch / smolmix |
-| Flap: Privacy-Powered Token Launches | 5,000 | Flap Pool Launch |
-| Four.meme: Private Moves, Public Memes | 5,000 | OpenFour Hub / Boost |
-| Privacy Pools: Payments, Swaps, Yield | 2,500 | Privacy Pools v2 SDK |
-| Hinkal: Private Transactions | 2,500 | Hinkal SDK / API, mainnet |
+- [Problem](docs/PROBLEM.md)
+- [Solution](docs/SOLUTION.md)
+- [Product design](docs/ARCHITECTURE.md)
+- [Roadmap](docs/ROADMAP.md)
 
-Check the hackathon page for the current rules, as they may change.
+## Limits
 
-## Submission checklist
-
-- [ ] Choose a track and project idea
-- [ ] Project codebase
-- [ ] App website
-- [ ] X post introducing the product
-- [ ] Video pitch
-- [ ] Track-specific requirements
+It does not prove money is clean, stop a freeze or investigation, or catch a mule with an unreported account.

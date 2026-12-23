@@ -1,0 +1,24 @@
+# Local research (not published)
+reports/
+research_notes/
+
+# Local tool settings and secrets
+.claude/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Build output and dependencies
+node_modules/
+artifacts/
+cache/
+typechain-types/
+coverage/
+dist/
+build/
+.next/
+*.log
+.DS_Store
+Thumbs.db
