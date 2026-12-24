@@ -19,8 +19,8 @@ const LIMITS: [string, string][] = [
 // From server/deployments/bscTestnet.json. Shown only when no live server reports its own.
 const DEPLOYED = {
   explorer: "https://testnet.bscscan.com",
-  escrow: "0x955171817d4a922445cc9de40955401a34a19156",
-  guard: "0x404897c0aa4b60f01051ac1028566f3b33291e26",
+  escrow: "0x1cf662e4444b04251903b0a55421df87be78a963",
+  guard: "0x58324eeb4e06bd88e19713c86d3f8a5d6471f5c6",
 };
 
 const REPO = "https://github.com/rohan911438/Binance-Hack";

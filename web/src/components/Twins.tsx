@@ -3,7 +3,7 @@ import { useState } from "react";
 import { txUrl, type Health } from "../api";
 import { SCENARIOS, type Run, type Scenario } from "../data";
 import { RECORDED_EXPLORER, recordedRun } from "../recorded";
-import { Elapsed } from "./DemoStage";
+import { Elapsed } from "./RunStatus";
 
 function Twin({ name, run, open }: { name: string; run: Run | undefined; open: boolean }) {
   const locked = open ? run?.result?.locked : undefined;
@@ -76,7 +76,7 @@ export function Twins({ runs, health, busy, ownOrderBusy, onRunBoth, onReplayBot
   const links = [clean, warned].map((run) => (run?.live ? txUrl(explorer, run.result?.fundTx) : undefined));
 
   return (
-    <section className="wrap section" aria-labelledby="twins-title">
+    <section id="compare" className="wrap section" aria-labelledby="twins-title">
       <h2 id="twins-title">{health || real ? "What an outsider sees." : "What an outsider is meant to see."}</h2>
       <p className="lede">
         {health || real
@@ -114,6 +114,7 @@ export function Twins({ runs, health, busy, ownOrderBusy, onRunBoth, onReplayBot
         {!ready && running && (
           <p className="progress">
             {SCENARIOS[running.scenario].name}: {step ?? "waiting to start"}. <Elapsed key={running.startedAt} run={running} />
+            {running.live && ". A live run usually takes about a minute."}
           </p>
         )}
         {!ready && ownOrderBusy && <p className="progress">Waiting for your own order to finish its step.</p>}
@@ -132,7 +133,7 @@ export function Twins({ runs, health, busy, ownOrderBusy, onRunBoth, onReplayBot
       </p>
       {real && (
         <p className="same">
-          Up to funding: same calls, same events. In our testnet run on 24 December the two fund transactions used 1,056,339 and 1,056,303 gas.
+          Up to funding: same calls, same events. In our testnet run on 24 December the two fund transactions used 1,037,942 and 1,037,918 gas.
           {links[0] && links[1] && (
             <>
               {" "}

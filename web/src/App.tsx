@@ -3,17 +3,20 @@ import { Access } from "./components/Access";
 import { DemoStage } from "./components/DemoStage";
 import { Hero } from "./components/Hero";
 import { Limits } from "./components/Limits";
+import { SectionNav } from "./components/SectionNav";
 import { TryIt } from "./components/TryIt";
 import { Twins } from "./components/Twins";
 import type { Scenario } from "./data";
 import { useDemo } from "./useDemo";
 import { useOrder } from "./useOrder";
+import { useReveal } from "./useReveal";
 
 export function App() {
   const { mode, runs, current, busy, run, replay, checkHealth } = useDemo();
   const [picked, setPicked] = useState<Scenario>("clean");
   const health = mode.kind === "live" ? mode.health : undefined;
   const order = useOrder(mode.kind === "live");
+  useReveal();
   // While a run is in progress the stage follows it.
   const scenario = busy && current ? current : picked;
 
@@ -52,6 +55,7 @@ export function App() {
         )}
       </aside>
       <Hero />
+      <SectionNav running={{ demo: busy, try: order.busy }} />
       <main>
         <DemoStage
           mode={mode}

@@ -4,7 +4,7 @@ import type { Payer } from "../api";
 import { AMOUNT } from "../data";
 import type { Mode } from "../useDemo";
 import type { Order, useOrder } from "../useOrder";
-import { Elapsed } from "./DemoStage";
+import { RunStatus } from "./RunStatus";
 import { SlipPair } from "./Slips";
 import { Vault } from "./Vault";
 
@@ -340,14 +340,13 @@ export function TryIt({ mode, order: { order, live, busy, open, send, reset }, b
         never a real person's details.
       </p>
 
-      <p className={`status ${order.error || (phase === "funded" && !full) ? "stop" : ""}`} role="status" aria-live="polite">
-        {sentence(order, live, mode.kind === "checking")}
-      </p>
-      {order.pending && (
-        <p className="elapsed">
-          Time on this step: <Elapsed key={order.pending.startedAt} run={order.pending} />
-        </p>
-      )}
+      <RunStatus
+        message={sentence(order, live, mode.kind === "checking")}
+        stop={Boolean(order.error || (phase === "funded" && !full))}
+        activity={order.pending && { live, startedAt: order.pending.startedAt, queued: order.pending.queued, steps: order.pending.steps }}
+        typical={live ? "A step usually takes under a minute." : undefined}
+        slowAfter={90}
+      />
       {blocked && mode.kind !== "checking" && <p className="muted">Waiting for the scripted demo to finish.</p>}
 
       <SlipPair idPrefix="try-" panels={[seller, buyerSlip]} tab={tab} onTab={setTab} />

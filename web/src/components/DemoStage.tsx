@@ -1,23 +1,14 @@
 import { History, Play, RotateCcw } from "lucide-react";
-import { useEffect, useState } from "react";
 import { SCENARIOS, SCENARIO_IDS, type Run, type Scenario } from "../data";
 import type { Health } from "../api";
 import { RECORDED_EXPLORER, recordedRun } from "../recorded";
 import type { Mode } from "../useDemo";
+import { useRef } from "react";
+import { RunStatus } from "./RunStatus";
+import { Seals } from "./Seals";
 import { Slips } from "./Slips";
 import { StepRail, stopped } from "./StepRail";
 import { Vault } from "./Vault";
-
-export function Elapsed({ run }: { run: Pick<Run, "startedAt" | "endedAt"> }) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (run.endedAt) return;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [run.endedAt]);
-  const seconds = Math.max(0, Math.round(((run.endedAt ?? now) - run.startedAt) / 1000));
-  return <span className="mono">{seconds}s</span>;
-}
 
 /** One whole sentence per change, for screen readers and as the visible status line. */
 function sentence(run: Run | undefined, mode: Mode) {
@@ -62,6 +53,9 @@ export function DemoStage({ mode, run, runs, busy, blocked, scenario, onPick, on
   // Offered when nothing live can be shown: no server, or a run that failed.
   const canReplay = (!health || failed) && !run?.recorded && Boolean(recordedRun(scenario));
 
+  // On a phone the status sits below the fold, so bring it into view when a run starts.
+  const status = useRef<HTMLDivElement>(null);
+
   return (
     <section id="demo" className="wrap section" aria-labelledby="demo-title">
       <h2 id="demo-title">Three payers, one button.</h2>
@@ -74,6 +68,7 @@ export function DemoStage({ mode, run, runs, busy, blocked, scenario, onPick, on
         onSubmit={(event) => {
           event.preventDefault();
           onRun(scenario);
+          status.current?.scrollIntoView({ block: "nearest" });
         }}
       >
         <fieldset disabled={busy || blocked}>
@@ -100,14 +95,16 @@ export function DemoStage({ mode, run, runs, busy, blocked, scenario, onPick, on
       </form>
       {blocked && <p className="muted">Waiting for your own order, further down, to finish its step.</p>}
 
-      <p className={`status ${failed || stopped(run) ? "stop" : ""}`} role="status" aria-live="polite">
-        {sentence(run, mode)}
-      </p>
-      {run && (
-        <p className="elapsed">
-          {run.endedAt ? "Took" : "Time since start:"} <Elapsed key={run.startedAt} run={run} />
-        </p>
-      )}
+      <div ref={status}>
+        <RunStatus
+          message={sentence(run, mode)}
+          stop={Boolean(failed || stopped(run))}
+          activity={run && { live: run.live, startedAt: run.startedAt, endedAt: run.endedAt, queued: run.status === "queued", steps: run.steps }}
+          recorded={Boolean(run?.recorded)}
+          typical={(run ? run.live : health) ? "A live run usually takes about a minute." : undefined}
+          slowAfter={100}
+        />
+      </div>
 
       <StepRail run={run} />
       {stopped(run) && (
@@ -117,6 +114,7 @@ export function DemoStage({ mode, run, runs, busy, blocked, scenario, onPick, on
         </p>
       )}
 
+      <Seals scenario={scenario} run={run} />
       <Slips scenario={scenario} run={run} />
       <Vault run={run} health={run?.recorded ? ({ ...health, explorer: RECORDED_EXPLORER } as Health) : health} />
     </section>

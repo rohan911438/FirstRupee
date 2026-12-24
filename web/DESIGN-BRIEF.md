@@ -109,3 +109,18 @@ Build A. It makes "same outside, different inside" visible in one glance.
 - Fonts: Instrument Serif, IBM Plex Sans, IBM Plex Mono (SIL OFL 1.1, Google Fonts).
 - Icons: Lucide (ISC), 1.5px stroke, 20px. Not from the source list; chosen for its clear license.
 - Backgrounds: our own CSS, nothing to license.
+
+## Motion spec as built
+Ease-out `cubic-bezier(.2,.8,.2,1)`. Only `transform` and `opacity` move. All of it is off under `prefers-reduced-motion`.
+
+| What | When | Time |
+|---|---|---|
+| Alert slip rises, stamp presses, three-part mechanism follows (60 ms apart) | page load | 240-320 ms, done by 820 ms |
+| Status ring breathes outward; no bar or percentage | while a request runs | 2.4 s loop |
+| Two shutters close over a value, lock lands | its step is reported done | 300 ms + 60 ms stagger |
+| Locked amount shutters open, figure rises | a real (or labelled simulated) result arrives | 300 + 420 ms |
+| Active rail step breathes; ledger handles stamp in | step changes | 2.4 s loop; 320 ms |
+| Headings and blocks rise (never hidden beforehand) | first scrolled into view | 350 ms |
+| Section bar underline, hover lift, press scale | pointer or keyboard | 120-200 ms |
+
+The wait panel shows only what the server reports: the step, what that step does, and elapsed time beside the usual duration.

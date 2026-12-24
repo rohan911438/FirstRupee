@@ -20,17 +20,26 @@ export function Hero() {
           </a>
         </div>
       </div>
-      <figure className="slip alert-slip">
-        <figcaption>Bank alert</figcaption>
-        <p className="mono big">₹1.00 credited</p>
-        <dl className="pairs">
-          <dt>From</dt>
-          <dd className="mono">{SCENARIOS.clean.seen}</dd>
-          <dt>To</dt>
-          <dd className="mono">Seller account XXXXXX4400</dd>
-        </dl>
-        <span className="stamp">SIMULATED</span>
-      </figure>
+      <div className="hero-side">
+        <figure className="slip alert-slip">
+          <figcaption>Bank alert</figcaption>
+          <p className="mono big">₹1.00 credited</p>
+          <dl className="pairs">
+            <dt>From</dt>
+            <dd className="mono">{SCENARIOS.clean.seen}</dd>
+            <dt>To</dt>
+            <dd className="mono">Seller account XXXXXX4400</dd>
+          </dl>
+          <span className="stamp">SIMULATED</span>
+        </figure>
+        <ol className="mechanism" aria-label="How the check works">
+          <li>A ₹1 test payment arrives.</li>
+          <li>Payer and warnings are compared while encrypted.</li>
+          <li>
+            Either <span className="mono">{AMOUNT}</span> locks, or <span className="mono">0.00</span>.
+          </li>
+        </ol>
+      </div>
     </header>
   );
 }
