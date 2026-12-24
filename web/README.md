@@ -38,4 +38,4 @@ After a redeploy, update `src/chain/contracts.ts` from `server/deployments/bscTe
 | React, Vite, viem | MIT |
 | `@zama-fhe/sdk` | See the package's licence file; check before any commercial use |
 
-Favicon is original SVG.
+The logo (a rupee sign whose leg is a tick) is original. It is drawn in `src/components/Logo.tsx` and `public/favicon.svg`; the PNG and ICO sizes are exported from it.

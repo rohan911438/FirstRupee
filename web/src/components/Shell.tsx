@@ -5,6 +5,7 @@ import { ADDRESSES } from "../chain/contracts";
 import { short } from "../lib/format";
 import { Link, usePath } from "../lib/router";
 import { useWallet } from "../lib/wallet";
+import { Logo } from "./Logo";
 import { Button } from "./ui";
 
 function WalletButton() {
@@ -63,6 +64,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <header className="top">
         <div className="wrap top-row">
           <Link to="/" className="brand">
+            <Logo />
             FirstRupee
           </Link>
           <nav aria-label="Main">

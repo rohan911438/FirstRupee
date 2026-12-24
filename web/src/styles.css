@@ -118,6 +118,28 @@ main:focus {
   text-decoration: none;
   margin-right: auto;
 }
+.brand {
+  gap: var(--s-8);
+}
+.logo {
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+}
+.logo-tile {
+  fill: var(--action);
+}
+.logo-rupee,
+.logo-tick {
+  fill: none;
+  stroke: var(--on-action);
+  stroke-width: 6.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.logo-tick {
+  stroke: var(--saffron);
+}
 .brand,
 .top nav a,
 .foot a {

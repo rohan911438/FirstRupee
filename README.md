@@ -1,4 +1,9 @@
-# FirstRupee
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.png">
+    <img src="docs/images/logo-light.png" alt="FirstRupee" width="307">
+  </picture>
+</h1>
 
 **Know who's paying. ₹1 first.** Selling crypto P2P? The buyer sends ₹1 before the real money. If your bank shows the wrong person, nothing locks. Payer details stay encrypted, even from the contract that compares them.
 
