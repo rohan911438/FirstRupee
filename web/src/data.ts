@@ -25,6 +25,8 @@ export interface Run {
   error?: string;
   /** false means the run was simulated in this browser. */
   live: boolean;
+  /** Set when this is a replay of a real testnet run, with the date it ran. */
+  recorded?: string;
   startedAt: number;
   endedAt?: number;
 }

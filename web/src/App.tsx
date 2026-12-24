@@ -10,7 +10,7 @@ import { useDemo } from "./useDemo";
 import { useOrder } from "./useOrder";
 
 export function App() {
-  const { mode, runs, current, busy, run, checkHealth } = useDemo();
+  const { mode, runs, current, busy, run, replay, checkHealth } = useDemo();
   const [picked, setPicked] = useState<Scenario>("clean");
   const health = mode.kind === "live" ? mode.health : undefined;
   const order = useOrder(mode.kind === "live");
@@ -62,6 +62,7 @@ export function App() {
           scenario={scenario}
           onPick={setPicked}
           onRun={(id) => void run(id)}
+          onReplay={replay}
         />
         <Twins
           runs={runs}

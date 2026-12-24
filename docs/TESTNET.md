@@ -15,10 +15,21 @@ The buyer decrypted the locked amount through Zama's relayer: 500.000000, as exp
 
 This order ran with an empty warning list, so `FHE.isIn` was not exercised.
 
+## Mismatched payer: passed, end to end
+
+Run from a headless browser through the web app and the demo backend (both on a laptop). The buyer committed one synthetic account, the seller entered another, and the buyer decrypted 0.000000. It took 68 seconds from click to result, including encryption and decryption.
+
+| Step | Transaction |
+| --- | --- |
+| openOrder | [0x073cbd11](https://testnet.bscscan.com/tx/0x073cbd116020351466eee1c95924ff87c35c9c32b7ff3f230ea12a28cec714e7) |
+| accept | [0xa460781c](https://testnet.bscscan.com/tx/0xa460781c570b1b347958a7f693e2aa72b96a235df81c70624ca8dd215a9e7a7f) |
+| fund | [0xeaa422ae](https://testnet.bscscan.com/tx/0xeaa422aed1647345fef4f8288703035ec59f2330efeb552d4f06466d061511d7) |
+
+The backend process peaked at about 216 MB of memory.
+
 ## Not yet run on testnet
 
 - A warned order (two sellers report, a third is blocked)
-- A mismatched order
 - Gas comparison between a clean and a blocked `fund`
-- End-to-end latency, including encryption and decryption
-- The demo backend and web app against testnet
+- Latency of a clean or warned order
+- The backend on Render and the web app on Vercel

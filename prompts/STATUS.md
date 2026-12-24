@@ -19,7 +19,7 @@ Checked against the code on 24 December 2026. **Done** means it was run; **Writt
 | One clean order, decrypted | Done: 500.00, see `docs/TESTNET.md` |
 | One warned order, decrypted to zero | Waiting for test BNB |
 | Verify on BscScan | Waiting: publishes the source, needs a yes |
-| Record transaction links and latency | Links for the clean order; latency unmeasured |
+| Record transaction links and latency | Links for clean and mismatched; mismatch took 68s end to end |
 
 ## 03 Web app: built, not run on testnet
 
@@ -30,7 +30,7 @@ Checked against the code on 24 December 2026. **Done** means it was run; **Writt
 | Observer view | Written |
 | Three one-click scenarios | Written; live mode never run against testnet |
 | Banner, errors read "not checked", keyboard, contrast | Checked in headless Edge |
-| Each scenario in a browser against testnet | Waiting for test BNB |
+| Each scenario in a browser against testnet | Mismatch done; clean and warned waiting for test BNB |
 
 ## 04 Hardening: partly done
 

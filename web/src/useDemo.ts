@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { API, getHealth, getRun, startRun, type Health } from "./api";
 import { AMOUNT, type Run, type Scenario, type Step } from "./data";
+import { recordedRun } from "./recorded";
 
 export type Mode =
   | { kind: "checking" }
@@ -144,5 +145,11 @@ export function useDemo() {
     [live],
   );
 
-  return { mode, runs, current, busy, run, checkHealth };
+  /** Shows a stored testnet run. Sends nothing. */
+  const replay = useCallback((scenario: Scenario) => {
+    const stored = recordedRun(scenario);
+    if (stored && !running.current) setRuns((all) => ({ ...all, [scenario]: stored }));
+  }, []);
+
+  return { mode, runs, current, busy, run, replay, checkHealth };
 }

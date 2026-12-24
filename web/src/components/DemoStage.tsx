@@ -1,6 +1,8 @@
-import { Play, RotateCcw } from "lucide-react";
+import { History, Play, RotateCcw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { SCENARIOS, SCENARIO_IDS, type Run, type Scenario } from "../data";
+import type { Health } from "../api";
+import { RECORDED_EXPLORER, recordedRun } from "../recorded";
 import type { Mode } from "../useDemo";
 import { Slips } from "./Slips";
 import { StepRail, stopped } from "./StepRail";
@@ -21,7 +23,7 @@ export function Elapsed({ run }: { run: Pick<Run, "startedAt" | "endedAt"> }) {
 function sentence(run: Run | undefined, mode: Mode) {
   if (!run) return mode.kind === "checking" ? "Checking the demo server. A sleeping server can take a minute." : "Pick a scenario, then press Run.";
   const name = SCENARIOS[run.scenario].name;
-  const prefix = run.live ? "" : "Simulated: ";
+  const prefix = run.recorded ? `Recorded testnet run, ${run.recorded}. ` : run.live ? "" : "Simulated: ";
   if (run.status === "error") return `${prefix}${name} was not checked. Do not proceed. ${run.error}`;
   if (run.result) {
     return run.result.locked === "0.00"
@@ -35,7 +37,7 @@ function sentence(run: Run | undefined, mode: Mode) {
 
 function lastResult(run: Run | undefined) {
   if (!run) return "Not run yet.";
-  const sim = run.live ? "" : " (simulated)";
+  const sim = run.recorded ? " (recorded)" : run.live ? "" : " (simulated)";
   if (run.status === "error") return `Last run: not checked. Do not proceed.${sim}`;
   if (!run.result) return "Running now.";
   return run.result.locked === "0.00" ? `Last run: locked nothing.${sim}` : `Last run: locked ${run.result.locked} in full.${sim}`;
@@ -51,11 +53,14 @@ interface Props {
   scenario: Scenario;
   onPick: (scenario: Scenario) => void;
   onRun: (scenario: Scenario) => void;
+  onReplay: (scenario: Scenario) => void;
 }
 
-export function DemoStage({ mode, run, runs, busy, blocked, scenario, onPick, onRun }: Props) {
+export function DemoStage({ mode, run, runs, busy, blocked, scenario, onPick, onRun, onReplay }: Props) {
   const health = mode.kind === "live" ? mode.health : undefined;
   const failed = run?.status === "error";
+  // Offered when nothing live can be shown: no server, or a run that failed.
+  const canReplay = (!health || failed) && !run?.recorded && Boolean(recordedRun(scenario));
 
   return (
     <section id="demo" className="wrap section" aria-labelledby="demo-title">
@@ -86,6 +91,12 @@ export function DemoStage({ mode, run, runs, busy, blocked, scenario, onPick, on
           {failed ? <RotateCcw aria-hidden="true" size={20} strokeWidth={1.5} /> : <Play aria-hidden="true" size={20} strokeWidth={1.5} />}
           {busy ? "Running" : mode.kind === "checking" ? "Checking server" : failed ? "Run again" : "Run"}
         </button>
+        {canReplay && (
+          <button type="button" className="btn btn-quiet" disabled={busy || blocked} onClick={() => onReplay(scenario)}>
+            <History aria-hidden="true" size={20} strokeWidth={1.5} />
+            Show a real testnet run
+          </button>
+        )}
       </form>
       {blocked && <p className="muted">Waiting for your own order, further down, to finish its step.</p>}
 
@@ -107,7 +118,7 @@ export function DemoStage({ mode, run, runs, busy, blocked, scenario, onPick, on
       )}
 
       <Slips scenario={scenario} run={run} />
-      <Vault run={run} health={health} />
+      <Vault run={run} health={run?.recorded ? ({ ...health, explorer: RECORDED_EXPLORER } as Health) : health} />
     </section>
   );
 }

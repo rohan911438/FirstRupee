@@ -22,3 +22,7 @@ Vercel: set the project Root Directory to `web` and add `VITE_API_URL`. Set the 
 | React, Vite | MIT |
 
 Backgrounds and favicon are original CSS and SVG.
+
+## Recorded run
+
+`src/recorded.json` holds real testnet runs captured from the backend. When there is no live server, the page offers to show one. Add a scenario only with its own recording.

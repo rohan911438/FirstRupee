@@ -1,10 +1,12 @@
+import { parseEther } from "viem";
 import { createApp } from "./app.mjs";
 import { chain, deployment, explorer, fundSeller, gasBalance, missingKeys, network, testnetEnv } from "./chain.mjs";
 import { AMOUNT, SCENARIOS, createFlow, money } from "./flow.mjs";
 import { fingerprint } from "./fingerprint.mjs";
 
 // Enough gas for one more run. Refreshed in the background so /api/health stays fast.
-const MIN_GAS = 500_000_000_000_000n; // 0.0005 tBNB
+// A clean run costs the seller about 0.0002 tBNB at 0.1 gwei.
+const MIN_GAS = parseEther(process.env.MIN_GAS_TBNB || "0.0003");
 let lowGas = false;
 async function checkGas() {
   if (!deployment || missingKeys().length) return;
@@ -24,6 +26,13 @@ function health() {
   if (missingKeys().length) return { ...base, ready: false, reason: "Demo wallets are not configured" };
   if (lowGas) return { ...base, ready: false, reason: "The demo wallets are out of test gas" };
   return { ...base, ready: true };
+}
+
+// Refilling costs three transactions, so take ten orders at once, starting with the first clean run.
+let cleanRuns = 0;
+async function refill() {
+  if (cleanRuns % 10 === 0) await fundSeller("SELLER_C", AMOUNT * 10n);
+  cleanRuns++;
 }
 
 // Interactive views. The typed synthetic payer is hashed at once and never stored or logged.
@@ -50,7 +59,7 @@ createApp({
   run: (scenario, onStep, signal) => createFlow(testnetEnv(signal)).runScenario(scenario, onStep),
   // Only a clean run moves tokens to the buyer for good.
   afterRun: async (scenario) => {
-    if (scenario === "clean") await fundSeller("SELLER_C", AMOUNT);
+    if (scenario === "clean") await refill();
     await checkGas();
   },
   origin: process.env.WEB_ORIGIN || "*",
