@@ -37,4 +37,4 @@ Needs Node 22 or later.
 
 ## Status
 
-The two contracts are written and 16 tests pass on Zama's local mock. **Nothing is deployed, and nothing has run on BSC testnet.** There is no web app yet. Testnet, mock tokens and synthetic data only. "FirstRupee" is a working name. Not affiliated with Binance. Not legal advice.
+The two contracts are written and 23 tests pass on Zama's local mock. **Nothing is deployed, and nothing has run on BSC testnet.** There is no web app yet. Testnet, mock tokens and synthetic data only. "FirstRupee" is a working name. Not affiliated with Binance. Not legal advice.

@@ -19,7 +19,7 @@ describe("FirstRupee", function () {
     token = await ethers.deployContract("MockConfidentialToken");
     escrow = await ethers.deployContract("FirstRupeeEscrow", [token.target, guard.target, arbiter.address]);
     escrowAddress = await escrow.getAddress();
-    await (await guard.setConsumer(escrowAddress, true)).wait();
+    await (await guard.setEscrow(escrowAddress)).wait();
     for (const seller of [a, b, c]) {
       await (await guard.addReporter(seller.address)).wait();
       await (await token.mint(seller.address, 10n * AMOUNT)).wait();
@@ -58,6 +58,11 @@ describe("FirstRupee", function () {
 
   async function warn(seller: any, key: bigint) {
     const { id } = await order(seller, key);
+    await payAndReport(seller, id);
+  }
+
+  async function payAndReport(seller: any, id: bigint) {
+    await (await escrow.connect(buyer).markPaid(id)).wait();
     await (await escrow.connect(seller).report(id)).wait();
   }
 
@@ -99,9 +104,60 @@ describe("FirstRupee", function () {
   it("stores nothing usable from an order that did not match", async function () {
     for (const seller of [a, b]) {
       const { id } = await order(seller, OTHER, HONEST);
-      await (await escrow.connect(seller).report(id)).wait();
+      await payAndReport(seller, id);
     }
     expect(await locked((await order(c, HONEST)).id)).to.equal(AMOUNT);
+  });
+
+  it("ignores warnings from orders with no real money at stake", async function () {
+    for (const seller of [a, b]) {
+      const { id } = await order(seller, MULE, MULE, 0n);
+      await payAndReport(seller, id);
+    }
+    expect(await locked((await order(c, MULE)).id)).to.equal(AMOUNT);
+  });
+
+  it("lets a seller report only an order marked paid", async function () {
+    const { id } = await order(a, MULE);
+    await expect(escrow.connect(a).report(id)).to.be.revertedWithCustomError(escrow, "WrongState");
+  });
+
+  it("removes a reporter and their warnings", async function () {
+    await warn(a, MULE);
+    await warn(b, MULE);
+    await (await guard.removeReporter(a.address)).wait();
+    expect(await locked((await order(c, MULE)).id)).to.equal(AMOUNT);
+    expect(await guard.entryCount(a.address)).to.equal(0n);
+  });
+
+  it("revokes one warning by its id", async function () {
+    await warn(a, MULE);
+    await warn(b, MULE);
+    await (await guard.connect(a).revoke(a.address, 1)).wait();
+    expect(await locked((await order(c, MULE)).id)).to.equal(AMOUNT);
+  });
+
+  it("never lets a second contract be given access to the list", async function () {
+    await expect(guard.setEscrow(admin.address)).to.be.revertedWithCustomError(guard, "EscrowAlreadySet");
+  });
+
+  it("lets the buyer concede, or the seller release, a disputed order", async function () {
+    const first = (await order(a, HONEST)).id;
+    const second = (await order(a, HONEST)).id;
+    for (const id of [first, second]) {
+      await (await escrow.connect(buyer).markPaid(id)).wait();
+      await (await escrow.connect(a).dispute(id)).wait();
+    }
+    await (await escrow.connect(buyer).concede(first)).wait();
+    await (await escrow.connect(a).release(second)).wait();
+    expect(await balance(buyer)).to.equal(AMOUNT);
+    expect(await balance(a)).to.equal(9n * AMOUNT);
+  });
+
+  it("does not let the buyer mark paid after the window", async function () {
+    const { id } = await order(a, HONEST);
+    await networkHelpers.time.increase(3601);
+    await expect(escrow.connect(buyer).markPaid(id)).to.be.revertedWithCustomError(escrow, "TooLate");
   });
 
   it("forgets warnings after 90 days", async function () {

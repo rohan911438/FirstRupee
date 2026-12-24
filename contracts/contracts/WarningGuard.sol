@@ -5,7 +5,8 @@ import {FHE, ebool, euint8, euint64, euint128} from "@fhevm/solidity/lib/FHE.sol
 import {ZamaBscConfig} from "@fhevm/solidity/config/ZamaConfig.sol";
 
 /// @notice Encrypted warnings about payer fingerprints, written by allowlisted sellers.
-/// @dev Never returns a yes/no: it returns the amount, or encrypted zero. Only approved escrows may call it.
+/// @dev Never returns a yes/no: it returns the amount, or encrypted zero. Only the one escrow may call it,
+/// and that address is set once, so the admin cannot later add a contract that reads the list.
 contract WarningGuard is ZamaBscConfig {
     uint256 public constant MAX_REPORTERS = 5;
     uint256 public constant MAX_ENTRIES = 10;
@@ -15,18 +16,21 @@ contract WarningGuard is ZamaBscConfig {
     struct Entry {
         euint128 subject;
         uint64 expiresAt;
+        uint64 id;
     }
 
     address public immutable admin;
     address[] public reporters;
     mapping(address => bool) public isReporter;
-    mapping(address => bool) public isConsumer;
+    address public escrow;
+    uint64 private _lastId;
     mapping(address => Entry[]) private _entries;
 
     event ReporterAdded(address indexed reporter);
-    event ConsumerSet(address indexed consumer, bool approved);
-    event Recorded(address indexed reporter, uint256 index);
-    event Revoked(address indexed reporter, uint256 index);
+    event ReporterRemoved(address indexed reporter);
+    event EscrowSet(address indexed escrow);
+    event Recorded(address indexed reporter, uint64 id);
+    event Revoked(address indexed reporter, uint64 id);
 
     error NotAdmin();
     error NotConsumer();
@@ -34,6 +38,8 @@ contract WarningGuard is ZamaBscConfig {
     error ReporterLimit();
     error EntryLimit();
     error UnknownReporter();
+    error EscrowAlreadySet();
+    error UnknownEntry();
 
     modifier onlyAdmin() {
         if (msg.sender != admin) revert NotAdmin();
@@ -41,7 +47,7 @@ contract WarningGuard is ZamaBscConfig {
     }
 
     modifier onlyConsumer() {
-        if (!isConsumer[msg.sender]) revert NotConsumer();
+        if (msg.sender != escrow) revert NotConsumer();
         _;
     }
 
@@ -56,9 +62,25 @@ contract WarningGuard is ZamaBscConfig {
         emit ReporterAdded(reporter);
     }
 
-    function setConsumer(address consumer, bool approved) external onlyAdmin {
-        isConsumer[consumer] = approved;
-        emit ConsumerSet(consumer, approved);
+    function setEscrow(address escrow_) external onlyAdmin {
+        if (escrow != address(0) || escrow_ == address(0)) revert EscrowAlreadySet();
+        escrow = escrow_;
+        emit EscrowSet(escrow_);
+    }
+
+    /// @notice Removes a seller and every warning they wrote, freeing the slot.
+    function removeReporter(address reporter) external onlyAdmin {
+        if (!isReporter[reporter]) revert UnknownReporter();
+        isReporter[reporter] = false;
+        delete _entries[reporter];
+        for (uint256 i = 0; i < reporters.length; i++) {
+            if (reporters[i] == reporter) {
+                reporters[i] = reporters[reporters.length - 1];
+                reporters.pop();
+                break;
+            }
+        }
+        emit ReporterRemoved(reporter);
     }
 
     function entryCount(address reporter) external view returns (uint256) {
@@ -81,17 +103,26 @@ contract WarningGuard is ZamaBscConfig {
         }
         if (index == MAX_ENTRIES) revert EntryLimit();
 
-        Entry memory entry = Entry(subject, uint64(block.timestamp + LIFETIME));
+        uint64 id = ++_lastId;
+        Entry memory entry = Entry(subject, uint64(block.timestamp + LIFETIME), id);
         if (index == list.length) list.push(entry);
         else list[index] = entry;
         FHE.allowThis(subject);
-        emit Recorded(reporter, index);
+        emit Recorded(reporter, id);
     }
 
-    function revoke(address reporter, uint256 index) external {
+    /// @notice Revokes by the id in the `Recorded` event, so a reused slot cannot be hit by mistake.
+    function revoke(address reporter, uint64 id) external {
         if (msg.sender != admin && msg.sender != reporter) revert NotAllowed();
-        _entries[reporter][index].expiresAt = 0;
-        emit Revoked(reporter, index);
+        Entry[] storage list = _entries[reporter];
+        for (uint256 i = 0; i < list.length; i++) {
+            if (list[i].id == id) {
+                list[i].expiresAt = 0;
+                emit Revoked(reporter, id);
+                return;
+            }
+        }
+        revert UnknownEntry();
     }
 
     /// @notice Returns `amount`, or encrypted zero if two or more other sellers warned about `subject`.

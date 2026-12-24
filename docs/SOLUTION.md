@@ -48,7 +48,9 @@ We will only claim the two transactions look alike after comparing the real test
 
 - A buyer can pass with one account and pay the large sum from another.
 - A mule on an unreported account passes.
-- Two colluding sellers with cooperative buyer accounts can frame someone.
+- Anyone who controls two seller keys can frame a payer by playing both sides with their own wallets. Seller admission is the real defence.
+- A buyer who falsely marks an order paid holds the seller's tokens until the buyer concedes or the arbiter decides.
+- A seller can report at most 10 orders in 90 days.
 - An order can be expired after one hour unless the buyer has marked it paid, so the app must have the buyer mark it paid before sending rupees.
 - Two people can share a fingerprint. A false match locks nothing; the app says "do not proceed", never "fraudster".
 - Banks may show different names for one payer, in which case warnings from different sellers never meet. Untested.

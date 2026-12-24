@@ -44,7 +44,7 @@ Talk to sellers who have been frozen, then a bank officer and advocates. Stop if
 
 ## Progress on 24 December
 
-- [x] Contracts and 16 local mock tests
+- [x] Contracts, audit fixes and 23 local mock tests
 - [x] Compute measured on the mock
 - [x] CI workflow written (not yet run)
 - [ ] Rs 1 bank test

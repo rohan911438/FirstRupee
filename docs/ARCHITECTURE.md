@@ -4,7 +4,7 @@ Status: contracts written and tested on the local mock. Nothing is deployed.
 
 ## Measured so far
 
-Worst case `fund` (four other sellers, ten warnings each) on the local mock: about 2.25M HCU of 20M, depth 1.08M of 5M, 2.65M gas. This uses the mock token; the real testnet token still has to be measured.
+Worst case `fund` (four other sellers, ten warnings each) on the local mock: about 2.39M HCU of 20M, depth 1.12M of 5M, 2.79M gas. This uses the mock token; the real testnet token still has to be measured.
 
 ## Parts
 
@@ -20,7 +20,7 @@ There is no backend holding money or a readable list.
 
 ## Order states
 
-`Opened -> Accepted -> Funded -> Paid -> Released`, with `Cancelled`, `Expired`, `Disputed` and `Refunded` as exits.
+`Opened -> Accepted -> Funded -> Paid -> Released`, with `Cancelled`, `Disputed` and `Refunded` as exits. The buyer can concede a refund and the seller can release, including during a dispute.
 
 ## Who can decrypt
 
@@ -34,7 +34,8 @@ There is no backend holding money or a readable list.
 ## Rules
 
 - No `require` or branch on a secret. No public decryption. No separate "blocked" event.
-- A report stores the fingerprint only if it matched in that order, so a seller cannot type in a rival's buyer.
+- A report needs an order marked paid, and stores the fingerprint only if it matched with at least 10 tokens locked.
+- The guard's escrow address is set once. The admin can add and remove sellers but cannot add a second reader.
 - A seller's own warnings are ignored; each other seller counts once; two are needed.
 - Warnings expire after 90 days, each seller has a cap, and entries can be revoked.
 - The guard is not open: an open guard could be queried with amount 1 to test guessed identities.
@@ -43,11 +44,11 @@ There is no backend holding money or a readable list.
 
 | Attack | Defence | Left over |
 | --- | --- | --- |
-| Guess identities through the guard | Only the escrow calls it; checks happen inside orders | A colluding seller and buyer can still probe, one order at a time |
-| False report | Match required, two distinct sellers, expiry, revocation | Two colluders can frame |
+| Guess identities through the guard | Only the one escrow calls it; checks happen inside orders | One seller with a second wallet can still probe, one order at a time |
+| False report | Paid order with tokens locked, two distinct sellers, expiry, revocation, seller removal | One person holding two seller keys can frame a payer; the tokens come back to them |
 | Seller types a different identity | A mismatch locks zero of the seller's own tokens | The seller can still report only matched orders |
 | Buyer pays against empty escrow | Buyer decrypts the locked amount first | A buyer who skips the check |
-| Stuck funds | Expiry, arbiter | The arbiter is trusted |
+| Stuck funds | Expiry, concede, release, arbiter | A false "paid" waits for the arbiter, who is trusted |
 
 ## Main tests
 

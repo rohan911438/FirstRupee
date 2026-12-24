@@ -27,6 +27,7 @@ contract FirstRupeeEscrow is ZamaBscConfig {
         State state;
         uint64 deadline;
         bool reported;
+        bool paid;
         euint64 amount;
         euint64 locked;
         euint128 buyerKey;
@@ -34,6 +35,8 @@ contract FirstRupeeEscrow is ZamaBscConfig {
     }
 
     uint256 public constant PAY_WINDOW = 1 hours;
+    /// @dev A warning needs a real amount at stake (10 tokens, 6 decimals).
+    uint64 public constant MIN_REPORTABLE = 10_000_000;
 
     IConfidentialToken public immutable token;
     WarningGuard public immutable guard;
@@ -47,8 +50,10 @@ contract FirstRupeeEscrow is ZamaBscConfig {
     error NotAllowed();
     error WrongState();
     error TooEarly();
+    error TooLate();
 
     constructor(IConfidentialToken token_, WarningGuard guard_, address arbiter_) {
+        if (arbiter_ == address(0)) revert NotAllowed();
         token = token_;
         guard = guard_;
         arbiter = arbiter_;
@@ -96,10 +101,6 @@ contract FirstRupeeEscrow is ZamaBscConfig {
         ebool matched = FHE.eq(order.buyerKey, seen);
         euint64 gated = FHE.select(matched, order.amount, FHE.asEuint64(0));
 
-        // Only a fingerprint that matched in this order can later be reported.
-        order.reportable = FHE.select(matched, seen, FHE.asEuint128(0));
-        FHE.allowThis(order.reportable);
-
         FHE.allowTransient(seen, address(guard));
         FHE.allowTransient(gated, address(guard));
         euint64 allowed = guard.screen(order.seller, seen, gated);
@@ -110,20 +111,37 @@ contract FirstRupeeEscrow is ZamaBscConfig {
         FHE.allowThis(locked);
         FHE.allow(locked, order.seller);
         FHE.allow(locked, order.buyer);
+
+        // Only a fingerprint that matched, with real money locked, can later be reported.
+        ebool staked = FHE.and(matched, FHE.ge(locked, MIN_REPORTABLE));
+        order.reportable = FHE.select(staked, seen, FHE.asEuint128(0));
+        FHE.allowThis(order.reportable);
     }
 
     function markPaid(uint256 id) external {
         Order storage order = _orders[id];
         if (msg.sender != order.buyer) revert NotAllowed();
         if (order.state != State.Funded) revert WrongState();
+        if (block.timestamp > order.deadline) revert TooLate();
+        order.paid = true;
         _move(id, State.Paid);
     }
 
     function release(uint256 id) external {
         Order storage order = _orders[id];
         if (msg.sender != order.seller) revert NotAllowed();
-        if (order.state != State.Funded && order.state != State.Paid) revert WrongState();
+        State state = order.state;
+        if (state != State.Funded && state != State.Paid && state != State.Disputed) revert WrongState();
         _settle(id, order.buyer, State.Released);
+    }
+
+    /// @notice Buyer gives up their claim, so the tokens go back to the seller.
+    function concede(uint256 id) external {
+        Order storage order = _orders[id];
+        if (msg.sender != order.buyer) revert NotAllowed();
+        State state = order.state;
+        if (state != State.Funded && state != State.Paid && state != State.Disputed) revert WrongState();
+        _settle(id, order.seller, State.Refunded);
     }
 
     function cancel(uint256 id) external {
@@ -160,7 +178,7 @@ contract FirstRupeeEscrow is ZamaBscConfig {
     function report(uint256 id) external {
         Order storage order = _orders[id];
         if (msg.sender != order.seller) revert NotAllowed();
-        if (order.state < State.Funded || order.state == State.Cancelled || order.reported) revert WrongState();
+        if (!order.paid || order.reported) revert WrongState();
         order.reported = true;
         FHE.allowTransient(order.reportable, address(guard));
         guard.record(msg.sender, order.reportable);
