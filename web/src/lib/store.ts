@@ -11,6 +11,9 @@ export interface Saved {
   /** What this browser typed, kept here only. */
   committed?: Payer;
   seen?: Payer;
+  /** Who the seller's bank showed for the full payment, and its reference number. */
+  fullPayer?: Payer;
+  utr?: string;
   txs: Partial<Record<string, Hex>>;
   at: number;
 }

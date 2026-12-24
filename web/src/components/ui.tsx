@@ -158,12 +158,13 @@ export function PayerFields({ value, onChange, presets, disabled }: { value: Pay
       <div className="payer-row">
         <Field label="Payer name (made up)" value={value.name} maxLength={40} autoComplete="off" onChange={(e) => onChange({ ...value, name: e.target.value })} />
         <Field
-          label="Last 4 digits"
+          label="Last 4 digits or UPI ID"
           value={value.digits}
-          maxLength={4}
-          inputMode="numeric"
+          maxLength={60}
+          autoCapitalize="none"
+          spellCheck={false}
           autoComplete="off"
-          onChange={(e) => onChange({ ...value, digits: e.target.value.replace(/\D/g, "") })}
+          onChange={(e) => onChange({ ...value, digits: e.target.value.replace(/\s/g, "") })}
         />
       </div>
       <div className="chips" role="group" aria-label="Fill with a made-up payer">

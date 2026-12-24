@@ -12,13 +12,14 @@ export function fingerprint(payerName: string, identifier: string): bigint {
   return BigInt(keccak256(toBytes(`${name}|${masked ? local.slice(-4) : id}`)).slice(0, 34));
 }
 
-/** A made-up payer: a name and the last four digits of an account. */
+/** A made-up payer: a name, and the last four digits of an account or a UPI ID. */
 export interface Payer {
   name: string;
   digits: string;
 }
 
-export const validPayer = (p: Payer) => /[a-z]/i.test(p.name) && /^\d{4}$/.test(p.digits);
+export const validPayer = (p: Payer) => /[a-z]/i.test(p.name) && /^(\d{4}|[\w.-]{2,}@[a-z][a-z0-9.]+)$/i.test(p.digits.trim());
+export const samePayer = (a: Payer, b: Payer) => payerKey(a) === payerKey(b);
 export const payerKey = (p: Payer) => fingerprint(p.name, p.digits);
 
 export const PAYERS = {

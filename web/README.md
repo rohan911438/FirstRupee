@@ -27,7 +27,7 @@ After a redeploy, update `src/chain/contracts.ts` from `server/deployments/bscTe
 | --- | --- |
 | `/` | ₹1 scroll story, who can read what, then the app: bot order, invite and new order, your orders. `/?buyer=0x…` skips the pitch |
 | `/o/:id` | Order room; the role comes from the connected wallet |
-| `/how` | Who can decrypt what, honest limits, contracts |
+| `/how` | Who can decrypt what, how each risk is handled and what is left, contracts |
 
 ## Third-party assets
 

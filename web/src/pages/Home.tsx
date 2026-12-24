@@ -385,7 +385,7 @@ export function Home() {
           </div>
         </dl>
         <p>
-          It can't prove money is clean or stop a freeze. <Link to="/how">Read the limits</Link>
+          We check who is paying. We can't trace their money or stop a bank freeze, so every trade comes with a record you can keep. <Link to="/how">How it protects you</Link>
         </p>
       </Seen>
 

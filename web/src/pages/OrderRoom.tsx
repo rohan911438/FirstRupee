@@ -6,15 +6,16 @@ import { escrow, guard, publicClient, token } from "../chain/client";
 import { ADDRESSES } from "../chain/contracts";
 import { Lens, type Clear } from "../components/Lens";
 import { Checklist, useSetup } from "../components/Setup";
-import { Button, CopyButton, PayerFields, ProofNote, Status, TxLink } from "../components/ui";
+import { Button, CopyButton, Field, PayerFields, ProofNote, Status, TxLink } from "../components/ui";
 import { ensureAuth, send, type Signer } from "../lib/actions";
 import { decrypt, discard, hasPermit, take } from "../lib/fhe";
-import { OUTCOMES, PAYERS, payerKey, validPayer, type Payer } from "../lib/fingerprint";
+import { OUTCOMES, PAYERS, payerKey, samePayer, validPayer, type Payer } from "../lib/fingerprint";
 import { money, same, short, ZERO_HANDLE } from "../lib/format";
 import { useServer } from "../lib/health";
 import { useNow, usePoll, useProof } from "../lib/hooks";
 import { readEvents, readOrder, State, STATE_NAMES, waitForState, type Order } from "../lib/order";
 import { Link } from "../lib/router";
+import { buildRecord, download } from "../lib/record";
 import { botAction, type BotAction } from "../lib/server";
 import { savedOrder, saveOrder, type Saved } from "../lib/store";
 import { useTask, type Report } from "../lib/task";
@@ -22,6 +23,17 @@ import { useWallet } from "../lib/wallet";
 
 const EMPTY: Payer = { name: "", digits: "" };
 const PRESETS = [PAYERS.asha, PAYERS.neha, PAYERS.ravi];
+const STEP_KEYS: Record<string, string> = {
+  "StateChanged: Opened": "open",
+  "StateChanged: Accepted": "accept",
+  "StateChanged: Funded": "fund",
+  "StateChanged: Paid": "markPaid",
+  "StateChanged: Disputed": "dispute",
+  "StateChanged: Released": "release",
+  "StateChanged: Refunded": "refund",
+  "StateChanged: Cancelled": "cancel",
+  Reported: "report",
+};
 
 export function OrderRoom({ id }: { id: string }) {
   const valid = /^[1-9]\d{0,9}$/.test(id);
@@ -96,7 +108,7 @@ function Reveal({ handle, locked, busy }: { handle: string; locked?: bigint; bus
                   <span key={i}>{digit}</span>
                 ))}
               </span>{" "}
-              locked. <strong className="reveal-verdict">{full ? "Safe to pay." : "Do not pay."}</strong>
+              locked. <strong className="reveal-verdict">{full ? "You can pay now." : "Do not pay."}</strong>
             </p>
           </>
         )}
@@ -186,6 +198,15 @@ function Room({ id, order, refresh, stale }: { id: bigint; order: Order; refresh
     },
     [id],
   );
+
+  // The public node forgets old logs within hours, so keep each step's transaction for the trade record.
+  useEffect(() => {
+    if (me === "viewer" || !eventsPoll.data) return;
+    const known = savedOrder(String(id))?.txs ?? {};
+    const hashes = Object.values(known);
+    const fresh = eventsPoll.data.filter((e) => !hashes.includes(e.hash)).map((e) => [STEP_KEYS[e.label] ?? e.label, e.hash] as const);
+    if (fresh.length) remember({ txs: Object.fromEntries(fresh) });
+  }, [me, id, eventsPoll.data, remember]);
 
   const readValues = useCallback(async () => {
     if (!provider || !account) return;
@@ -283,6 +304,19 @@ function Room({ id, order, refresh, stale }: { id: bigint; order: Order; refresh
       await settle(report, [State.Funded]);
     });
 
+  const [recording, setRecording] = useState(false);
+  const saveRecord = async () => {
+    if (!account || me === "viewer") return;
+    setRecording(true);
+    try {
+      const latest = await readEvents(id).catch(() => events);
+      const html = await buildRecord({ id: String(id), order, me, account, events: latest, txs: saved?.txs ?? {}, ...clear, committed: saved?.committed, seen: saved?.seen, fullPayer: saved?.fullPayer, utr: saved?.utr });
+      download(`firstrupee-order-${id}.html`, html);
+    } finally {
+      setRecording(false);
+    }
+  };
+
   // --- Render ---
 
   const current =
@@ -343,7 +377,10 @@ function Room({ id, order, refresh, stale }: { id: bigint; order: Order; refresh
     if (me === "buyer") {
       accept = (
         <>
-          <p>Name the account you will pay from. Only an encrypted fingerprint leaves this browser.</p>
+          <p>
+            Name the account you will pay from, as your UPI app shows it. Send the ₹1 and the full payment from this one account. Only an encrypted fingerprint
+            leaves this browser.
+          </p>
           <PayerFields value={payer} onChange={setTyped} presets={PRESETS} disabled={busy} />
           {setup.data && !setup.gasOk && <Checklist setup={setup} primary={false} />}
           <Button variant="primary" onClick={commit} loading={busy} disabled={payerValue === undefined}>
@@ -372,7 +409,7 @@ function Room({ id, order, refresh, stale }: { id: bigint; order: Order; refresh
     if (me === "seller") {
       fund = (
         <>
-          <p>After the ₹1 test payment arrives, enter the payer your bank shows. You attest this; no bank is connected.</p>
+          <p>Open your bank or UPI app and find the ₹1. Small payments may not send an SMS. Enter the payer exactly as it is shown; we don't connect to your bank.</p>
           <PayerFields value={payer} onChange={setTyped} presets={PRESETS} disabled={busy} />
           {needsSeller && setup.data && (!setup.ready || tooFew) && <Checklist setup={setup} primary={false} topUp={tooFew} />}
           <Button variant="primary" onClick={lock} loading={busy} disabled={payerValue === undefined || !setup.ready}>
@@ -482,10 +519,15 @@ function Room({ id, order, refresh, stale }: { id: bigint; order: Order; refresh
         {state === State.Disputed && <p>This order is disputed. The arbiter decides, unless the seller releases or the buyer gives up.</p>}
         {me === "seller" ? (
           <>
-            <p>Release only after the rupees are in your bank. Check the account, not a message.</p>
-            <Button variant="primary" onClick={mine("release", [State.Released])} loading={busy}>
-              Release the tokens
-            </Button>
+            <FullPayment
+              first={saved?.seen}
+              start={{ payer: saved?.fullPayer, utr: saved?.utr }}
+              busy={busy}
+              onRelease={(fullPayer, utr) => {
+                remember({ fullPayer, utr });
+                mine("release", [State.Released])();
+              }}
+            />
           </>
         ) : me === "buyer" && botSells ? (
           botButton("Let the bot seller release", botDo("release", [State.Released]))
@@ -576,6 +618,14 @@ function Room({ id, order, refresh, stale }: { id: bigint; order: Order; refresh
           {ended && (
             <section className="card done">
               <h2>{outcomeText}</h2>
+              {me !== "viewer" && account && (
+                <>
+                  <p>Keep the trade record. If your bank asks about this payment, you'll have the details ready. It is made in this browser and not uploaded.</p>
+                  <Button onClick={saveRecord} loading={recording}>
+                    Download trade record
+                  </Button>
+                </>
+              )}
               <Link to="/" className="btn btn-primary">
                 Start another order
               </Link>
@@ -591,6 +641,46 @@ function Room({ id, order, refresh, stale }: { id: bigint; order: Order; refresh
           </div>
         </div>
       </div>
+    </>
+  );
+}
+
+/** The ₹1 proves nothing about the main payment, so the seller checks its payer too before releasing. */
+function FullPayment({
+  first,
+  start,
+  busy,
+  onRelease,
+}: {
+  first?: Payer;
+  start: { payer?: Payer; utr?: string };
+  busy: boolean;
+  onRelease: (payer: Payer, utr: string) => void;
+}) {
+  const [payer, setPayer] = useState<Payer>(start.payer ?? EMPTY);
+  const [utr, setUtr] = useState(start.utr ?? "");
+  const filled = validPayer(payer);
+  const wrong = filled && !!first && !samePayer(payer, first);
+  return (
+    <>
+      <p>Wait for the full payment. Then open your bank or UPI app and enter who sent it. It must be the same payer as the ₹1.</p>
+      <PayerFields value={payer} onChange={setPayer} presets={PRESETS} disabled={busy} />
+      <Field label="Bank reference (UTR), optional" value={utr} maxLength={30} autoComplete="off" disabled={busy} onChange={(e) => setUtr(e.target.value)} />
+      <div role="status">
+        {wrong && (
+          <p className="note">
+            <strong>Different payer. Don't release.</strong> The ₹1 came from {first.name} {first.digits}. Raise a dispute, and return the rupees only to the
+            account they came from.
+          </p>
+        )}
+        {filled && !first && (
+          <p className="note">This browser doesn't have the ₹1 payer. Compare it yourself in your bank app before you release.</p>
+        )}
+        {filled && first && !wrong && <p className="hint">Same payer as the ₹1.</p>}
+      </div>
+      <Button variant="primary" onClick={() => onRelease(payer, utr.trim())} loading={busy} disabled={!filled || wrong}>
+        Release the tokens
+      </Button>
     </>
   );
 }

@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import { addressUrl } from "../chain/client";
 import { ADDRESSES } from "../chain/contracts";
 import { short } from "../lib/format";
-import { Link, usePath } from "../lib/router";
+import { Link } from "../lib/router";
 import { useWallet } from "../lib/wallet";
 import { Logo } from "./Logo";
 import { Button } from "./ui";
@@ -54,7 +54,6 @@ function WalletButton() {
 }
 
 export function Shell({ children }: { children: ReactNode }) {
-  const path = usePath();
   const wallet = useWallet();
   return (
     <>
@@ -67,11 +66,6 @@ export function Shell({ children }: { children: ReactNode }) {
             <Logo />
             FirstRupee
           </Link>
-          <nav aria-label="Main">
-            <Link to="/how" aria-current={path === "/how" ? "page" : undefined}>
-              Privacy and limits
-            </Link>
-          </nav>
           <span className="net">BSC testnet</span>
           <WalletButton />
         </div>

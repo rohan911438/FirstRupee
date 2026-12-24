@@ -141,14 +141,10 @@ main:focus {
   stroke: var(--saffron);
 }
 .brand,
-.top nav a,
 .foot a {
   display: inline-flex;
   align-items: center;
   min-height: var(--target);
-}
-.top nav {
-  order: 3;
 }
 .net {
   order: 4;
@@ -1330,11 +1326,11 @@ td {
     margin-bottom: var(--s-12);
   }
   td + td::before {
-    content: "Chain shows: ";
+    content: attr(data-label) ": ";
     color: var(--muted);
   }
   td:first-of-type::before {
-    content: "Can decrypt: ";
+    content: attr(data-label) ": ";
     color: var(--muted);
   }
 }
@@ -1349,7 +1345,6 @@ td {
   .wrap {
     padding-inline: var(--s-24);
   }
-  .top nav,
   .net {
     order: 0;
   }
