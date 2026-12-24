@@ -1,37 +1,35 @@
 :root {
-  --bg: #d9ccff;
-  --surface: #fff3d1;
-  --ink: #1d0f33;
-  --muted: #50406b;
-  --line: #e2cf9d;
-  --control: #75658f;
-  --action: #4a22c9;
-  --action-hover: #35159c;
-  --on-action: #fff3d1;
-  --ok: #0b5e3c;
-  --ok-bg: #b9f0d3;
-  --stop: #8f2b0a;
-  --stop-bg: #ffd9c7;
-  --ledger: #1d0f33;
-  --ledger-line: #4a3670;
-  --ledger-text: #fff3d1;
-  --ledger-muted: #cbbde6;
-  --seal: #ffb620;
-  --ledger-raised: #2e1c4f;
-  --ledger-ok: #8ff0c0;
-  --ledger-stop: #ffb08c;
+  --bg: #e3dff6;
+  --surface: #f4f2fd;
+  --ink: #17123f;
+  --muted: #544e7d;
+  --line: #cdc7ea;
+  --control: #7a73a6;
+  --action: #3a2fb0;
+  --action-hover: #2a2189;
+  --on-action: #f4f2fd;
+  --ok: #0e6b4a;
+  --ok-bg: #c9efdc;
+  --stop: #a3273a;
+  --stop-bg: #fbd9de;
+  --ledger: #17123f;
+  --ledger-line: #3a3373;
+  --ledger-text: #f1eefc;
+  --ledger-muted: #b9b2e0;
+  --seal: #ff9a2e;
+  --ledger-raised: #231c5a;
+  --ledger-ok: #7ee2b0;
+  --ledger-stop: #ff9aa5;
 
-  /* Section colours. Text on them is always --ink. */
-  --sun: #ffb620;
-  --coral: #ff6b4a;
-  --pink: #ffb3d1;
-  --mint: #8fe3bd;
-  --sky: #a9d4ff;
+  /* Two families only: lilac to indigo, and saffron for the coin. Green and red mean a result. */
+  --indigo: #1f1857;
+  --lilac: #c4bbf0;
+  --saffron: #ff9a2e;
 
   --font-body: "IBM Plex Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 
-  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-display: "Figtree", "IBM Plex Sans", system-ui, sans-serif;
 
   --t-14: 0.875rem;
   --t-16: 1rem;
@@ -39,7 +37,7 @@
   --t-28: clamp(1.5rem, 1.2rem + 1.2vw, 1.75rem);
   --t-title: clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem);
   --t-section: clamp(2rem, 1.2rem + 3.6vw, 4rem);
-  --t-hero: clamp(2.75rem, 1rem + 7.6vw, 6.5rem);
+  --t-hero: clamp(2.75rem, 1rem + 6vw, 5.75rem);
   --t-amount: clamp(2.25rem, 1.5rem + 3vw, 3.5rem);
 
   --s-4: 0.25rem;

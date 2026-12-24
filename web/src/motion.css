@@ -3,280 +3,197 @@
  * state, so the reduced-motion rule at the end of styles.css leaves a complete, still screen.
  */
 
-/* ---------- Hero loop ---------- */
-.art {
-  display: block;
-  width: 100%;
-  max-width: 30rem;
-  overflow: visible;
-}
-.art text {
-  text-anchor: middle;
-  fill: var(--ink);
-  font: 500 15px var(--font-mono);
-}
-.art .art-cipher {
-  text-anchor: start;
-  font-size: 15px;
-  fill: var(--sun);
-}
-.art-disc {
-  fill: var(--coral);
-}
-.art-rays {
-  fill: var(--pink);
-}
-.art-well {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 56;
-}
-.art-in rect {
-  fill: var(--surface);
-}
-.art-pair-1 .art-in rect {
-  fill: var(--sky);
-}
-.art-pair-2 .art-in rect {
-  fill: var(--mint);
-}
-.art-out rect {
-  fill: var(--action);
-}
-.art .art-out text {
-  fill: var(--on-action);
-}
-.art-pair-1,
-.art-pair-2 {
-  opacity: 0;
-}
-.art-edge {
-  fill: #a85a00;
-}
-.art-coin {
-  fill: #ffd257;
-}
-.art-rim {
-  fill: none;
-  stroke: #a85a00;
-  stroke-width: 4;
-  stroke-dasharray: 2 10;
-  stroke-linecap: round;
-}
-.art .art-value {
-  font: 600 104px var(--font-body);
-  letter-spacing: -0.05em;
-}
-.art-star {
-  fill: var(--action);
-  transform-box: fill-box;
-  transform-origin: center;
-}
-.ticker {
-  padding-block: var(--s-16);
-  padding-inline: 0;
-  overflow: hidden;
-  background: var(--ink);
-  font-size: var(--t-20);
-  font-weight: 600;
-  white-space: nowrap;
-}
-.ticker-track,
-.ticker p {
-  display: flex;
-  width: max-content;
-}
-.ticker span {
-  padding-inline: var(--s-24);
-}
-.t-ok {
-  color: var(--ledger-ok);
-}
-.t-stop {
-  color: var(--pink);
-}
-.t-seal {
-  color: var(--sun);
-}
-
+/* ---------- Hero demo ---------- */
 @media (prefers-reduced-motion: no-preference) {
-  .art-rays,
-  .art-spin,
-  .art-flip,
-  .art-bob {
-    transform-origin: 280px 260px;
+  /* One 7 s pass per payer; right and wrong alternate over 14 s. */
+  .demo-fly {
+    animation: fly-x 7s cubic-bezier(0.5, 0, 0.3, 1) infinite both;
   }
-  .art-rays {
-    animation: turn 40s linear infinite reverse;
+  .demo-fly .coin {
+    animation: fly-y 7s linear infinite both;
   }
-  .art-spin {
-    animation: turn 30s linear infinite;
+  .phone-button {
+    animation: press 7s var(--ease) infinite both;
   }
-  .art-bob {
-    animation: bob 3s ease-in-out infinite;
+  .phone-alert {
+    animation: alert 7s var(--spring) infinite both;
   }
-  .art-flip {
-    animation: flip 4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  .pass-a {
+    animation: pass-a 14s step-end infinite;
   }
-  .art-star {
-    animation: twinkle 2.4s ease-in-out infinite;
+  .pass-b {
+    animation: pass-b 14s step-end infinite;
   }
-  .art-star-b {
-    animation-delay: -1.2s;
+  .verdict-ok {
+    animation: verdict 14s var(--ease) infinite both;
   }
-  /* Three payers share a 12 s cycle, one every 4 s; each passes behind the coin as it flips. */
-  .art-pair {
-    opacity: 1;
-  }
-  .art-in {
-    animation: go-in 12s linear infinite backwards;
-  }
-  .art-out {
-    animation: come-out 12s linear infinite backwards;
-  }
-  .art-pair-1 > g {
-    animation-delay: 4s;
-  }
-  .art-pair-2 > g {
-    animation-delay: 8s;
-  }
-  .ticker-track {
-    animation: ticker 28s linear infinite;
+  .verdict-stop {
+    animation: verdict 14s var(--ease) 7s infinite backwards;
   }
   .is-paused * {
     animation-play-state: paused;
   }
+  .hero h1 .coin {
+    animation: toss 900ms var(--spring) 300ms backwards;
+  }
+  .hero h1 .glyph {
+    animation: pop 500ms var(--spring) 150ms backwards;
+  }
+  .btn-chip svg {
+    transition: transform 200ms var(--ease);
+  }
+  .btn-ink:hover .btn-chip svg {
+    transform: translateX(3px);
+  }
 
   /* Sections that play once, when first seen */
   .seen-wait:not(.is-seen) .section-title,
-  .seen-wait:not(.is-seen) .lead,
-  .seen-wait:not(.is-seen) .tile,
-  .seen-wait:not(.is-seen) .passbook {
+  .seen-wait:not(.is-seen) .compare-card,
+  .seen-wait:not(.is-seen) .tile {
     opacity: 0;
   }
   .is-seen .section-title {
     animation: rise-far 700ms var(--ease) backwards;
   }
-  .is-seen .lead {
+  .is-seen .compare-card,
+  .is-seen .tile {
     animation: rise-far 700ms var(--ease) 100ms backwards;
   }
-  .is-seen .passbook {
-    animation: deal 700ms var(--spring) 150ms backwards;
-  }
-  .is-seen .passbook-row {
-    animation: rise-far 500ms var(--ease) 600ms backwards;
-  }
-  .is-seen .passbook-stamp {
-    animation: stamp 420ms var(--spring) 1300ms backwards;
-  }
-  .is-seen .tile {
-    animation: deal 700ms var(--spring) 100ms backwards;
-  }
+  .is-seen .compare-card + .compare-card,
   .is-seen .tile:nth-child(2) {
     animation-delay: 220ms;
   }
   .is-seen .tile:nth-child(3) {
     animation-delay: 340ms;
   }
-  .story {
-    transition: background-color 500ms var(--ease);
+  /* The two stories advance in step, so the different endings land together. */
+  .is-seen .compare-card li {
+    animation: rise-far 500ms var(--ease) 500ms backwards;
+  }
+  .is-seen .compare-card li:nth-child(2) {
+    animation-delay: 950ms;
+  }
+  .is-seen .compare-card li:nth-child(3) {
+    animation-delay: 1500ms;
+  }
+  .is-seen .compare-card li:nth-child(3) svg {
+    animation: pop 500ms var(--spring) 1650ms backwards;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pause {
+  .pause,
+  .demo-fly {
     display: none;
   }
 }
-@keyframes turn {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@keyframes bob {
-  50% {
-    transform: translateY(-14px);
-  }
-}
-@keyframes flip {
+/* The coin's arc: x eases across while y rises and falls. */
+@keyframes fly-x {
   0%,
-  20% {
-    transform: scaleX(1);
+  12% {
+    transform: translateX(calc(-50% - min(27cqw, 14rem)));
   }
-  35% {
-    transform: scaleX(0.06);
+  28%,
+  100% {
+    transform: translateX(calc(-50% + min(27cqw, 14rem)));
+  }
+}
+@keyframes fly-y {
+  0%,
+  9% {
+    opacity: 0;
+    transform: translateY(5rem) scale(0.5);
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(2.5rem);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(0) rotate(180deg);
+  }
+  28% {
+    opacity: 1;
+    transform: translateY(2.5rem) rotate(360deg);
+  }
+  31%,
+  100% {
+    opacity: 0;
+    transform: translateY(6rem) rotate(360deg) scale(0.5);
+  }
+}
+@keyframes press {
+  0%,
+  6%,
+  13%,
+  100% {
+    transform: scale(1);
+  }
+  9% {
+    transform: scale(0.92);
+  }
+}
+@keyframes alert {
+  0%,
+  30% {
+    opacity: 0;
+    transform: translateY(-1.5rem) scale(0.9);
+  }
+  36%,
+  94% {
+    opacity: 1;
+    transform: none;
+  }
+  98%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+@keyframes pass-a {
+  0% {
+    opacity: 1;
   }
   50%,
   100% {
-    transform: scaleX(1);
+    opacity: 0;
   }
 }
-@keyframes twinkle {
-  50% {
-    transform: scale(0.5) rotate(45deg);
-  }
-}
-@keyframes go-in {
+@keyframes pass-b {
   0% {
     opacity: 0;
-    transform: translateX(-40px);
   }
-  4%,
-  9% {
-    opacity: 1;
-    transform: translateX(0);
-  }
-  15% {
-    opacity: 1;
-    transform: translateX(186px);
-  }
-  15.1%,
+  50%,
   100% {
-    opacity: 0;
-    transform: translateX(186px);
+    opacity: 1;
   }
 }
-@keyframes come-out {
+@keyframes verdict {
   0%,
-  15% {
+  23% {
     opacity: 0;
-    transform: translateX(-186px);
+    transform: translateY(-1.5rem) scale(0.9);
   }
-  15.1% {
+  27%,
+  47% {
     opacity: 1;
-    transform: translateX(-186px);
+    transform: none;
   }
-  21%,
-  29% {
-    opacity: 1;
-    transform: translateX(0);
-  }
-  33%,
+  49%,
   100% {
     opacity: 0;
-    transform: translateX(40px);
+    transform: none;
   }
 }
-@keyframes ticker {
-  to {
-    transform: translateX(-50%);
+@keyframes toss {
+  from {
+    opacity: 0;
+    transform: translateY(-1.2em) rotate(-200deg);
   }
 }
 @keyframes rise-far {
   from {
     opacity: 0;
     transform: translateY(32px);
-  }
-}
-@keyframes deal {
-  from {
-    opacity: 0;
-    transform: translateY(60px) rotate(8deg);
-  }
-}
-@keyframes stamp {
-  from {
-    opacity: 0;
-    transform: scale(2.6) rotate(-20deg);
   }
 }
 

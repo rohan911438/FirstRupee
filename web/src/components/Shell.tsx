@@ -83,6 +83,7 @@ export function Shell({ children }: { children: ReactNode }) {
         {children}
       </main>
       <footer className="foot">
+        <div className="wordmark" aria-hidden />
         <div className="wrap foot-row">
           <p>Test tokens, made-up names, not affiliated with Binance.</p>
           <p className="foot-links">

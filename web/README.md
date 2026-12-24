@@ -33,7 +33,7 @@ After a redeploy, update `src/chain/contracts.ts` from `server/deployments/bscTe
 
 | Asset | License |
 | --- | --- |
-| IBM Plex Sans and Mono, Instrument Serif (Fontsource) | SIL OFL 1.1 |
+| IBM Plex Sans and Mono, Figtree (Fontsource) | SIL OFL 1.1 |
 | Lucide icons (`lucide-react`) | ISC |
 | React, Vite, viem | MIT |
 | `@zama-fhe/sdk` | See the package's licence file; check before any commercial use |

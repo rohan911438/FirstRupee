@@ -1,9 +1,9 @@
-import { ArrowDown, Eye, EyeOff, Pause, Play, Users } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, IndianRupee, Landmark, LockOpen, Pause, Play, Snowflake, UserRoundSearch, UserRoundX, Users, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { isAddress, type Address } from "viem";
 import { escrow } from "../chain/client";
 import { Checklist, useSetup, type Role, type Setup } from "../components/Setup";
-import { HeroArt } from "../components/HeroArt";
+import { HeroDemo } from "../components/HeroDemo";
 import { Story } from "../components/Story";
 import { Button, CopyButton, Field, ProofNote, Status, TxLink } from "../components/ui";
 import { ensureAuth, send } from "../lib/actions";
@@ -20,6 +20,25 @@ import { useTask } from "../lib/task";
 import { useWallet } from "../lib/wallet";
 
 const AMOUNT = 500_000_000n;
+
+const COMPARE: { name: string; steps: [LucideIcon, string][] }[] = [
+  {
+    name: "Today",
+    steps: [
+      [Landmark, "₹50,000 lands."],
+      [UserRoundX, "Your bank shows a stranger."],
+      [Snowflake, "Your account can be frozen."],
+    ],
+  },
+  {
+    name: "With FirstRupee",
+    steps: [
+      [IndianRupee, "₹1 lands."],
+      [UserRoundX, "Your bank shows a stranger."],
+      [LockOpen, "Nothing locks. You walk away."],
+    ],
+  },
+];
 
 function TryAlone({ setup, role, setRole, primary }: { setup: Setup; role: Role; setRole: (r: Role) => void; primary: boolean }) {
   const wallet = useWallet();
@@ -288,81 +307,78 @@ export function Home() {
   return (
     <>
       <div className={paused ? "opening is-paused" : "opening"}>
-        <div className="band hero">
-          <div className="hero-copy">
-            <h1>
-              Know who's paying.{" "}
-              <span className="nowrap">
-                ₹1 <em>first.</em>
+        <div className="hero">
+          <h1>
+            Know who's{" "}
+            <span className="nowrap">
+              <span className="glyph" aria-hidden>
+                <UserRoundSearch />
+              </span>{" "}
+              paying.
+            </span>{" "}
+            <span className="hero-line">
+              <span className="coin">₹1</span> first.
+            </span>
+          </h1>
+          <p className="lead">Selling crypto P2P? The buyer sends ₹1 before the real money. If your bank shows the wrong person, nothing locks.</p>
+          <p className="hero-actions">
+            <a className="btn btn-ink btn-big" href="#try">
+              Run a ₹1 check
+              <span className="btn-chip" aria-hidden>
+                <ArrowRight size={18} />
               </span>
-            </h1>
-            <p className="lead">Selling crypto P2P? The buyer sends ₹1 before the real money. If your bank shows the wrong person, nothing locks.</p>
-            <p className="hero-actions">
-              <a className="btn btn-primary btn-big" href="#try">
-                Run a ₹1 check
-              </a>
-              <a className="btn btn-big" href="#story">
-                Watch it work
-                <ArrowDown size={18} aria-hidden />
-              </a>
-            </p>
-          </div>
-          <div className="hero-art">
-            <HeroArt />
-            <button type="button" className="pause" onClick={() => setPaused(!paused)}>
-              {paused ? <Play size={16} aria-hidden /> : <Pause size={16} aria-hidden />}
-              {paused ? "Play" : "Pause"}
-            </button>
-          </div>
-        </div>
-        <div className="band ticker" aria-hidden>
-          <div className="ticker-track">
-            {[0, 1, 2, 3].map((i) => (
-              <p key={i}>
-                <span className="t-ok">Right payer: 500.00 locks</span>
-                <span className="t-stop">Wrong payer: 0.00</span>
-                <span className="t-seal">Reported payer: 0.00</span>
-              </p>
-            ))}
-          </div>
+            </a>
+            <a className="btn btn-big btn-ghost" href="#story">
+              Watch it work
+            </a>
+          </p>
+          <HeroDemo />
+          <button type="button" className="pause" onClick={() => setPaused(!paused)}>
+            {paused ? <Play size={16} aria-hidden /> : <Pause size={16} aria-hidden />}
+            {paused ? "Play" : "Pause"}
+          </button>
         </div>
       </div>
 
-      <Seen className="band problem">
-        <div>
-          <h2 className="section-title">
-            Today, you find out <em className="nowrap">too late.</em>
-          </h2>
-          <p className="lead">You see who paid only after the money lands. If it was stolen, your bank account can be frozen.</p>
-        </div>
-        <div className="passbook" role="img" aria-label="Illustration: fifty thousand rupees arrive from an unknown payer, then the account is put on hold.">
-          <p className="passbook-top">Your bank account</p>
-          <p className="passbook-row">
-            <span>From: someone else</span>
-            <strong className="mono">+₹50,000</strong>
-          </p>
-          <p className="passbook-stamp">On hold</p>
+      <Seen className="compare">
+        <h2 className="section-title">
+          The same stranger. <span className="soft">Caught at ₹1, not ₹50,000.</span>
+        </h2>
+        <div className="compare-grid">
+          {COMPARE.map(({ name, steps }) => (
+            <div className="compare-card" key={name}>
+              <h3>{name}</h3>
+              <ol>
+                {steps.map(([Icon, text]) => (
+                  <li key={text}>
+                    <Icon size={24} aria-hidden />
+                    {text}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
         </div>
       </Seen>
 
       <Story />
 
-      <Seen className="band reads">
+      <Seen className="reads">
         <h2 className="section-title">
-          Checked. Never <em>exposed.</em>
+          Checked. <span className="soft">Never exposed.</span>
         </h2>
         <dl>
-          <div className="tile tile-pink">
+          <div className="tile tile-hidden">
             <EyeOff size={36} aria-hidden />
             <dt>Payer details on-chain</dt>
             <dd>No one can read them</dd>
           </div>
-          <div className="tile tile-sun">
+          <div className="tile tile-shared">
             <Users size={36} aria-hidden />
             <dt>The amount</dt>
             <dd>Only you and your buyer</dd>
           </div>
-          <div className="tile tile-sky">
+          <div className="tile tile-public">
             <Eye size={36} aria-hidden />
             <dt>Wallets and timing</dt>
             <dd>Everyone</dd>
@@ -375,7 +391,7 @@ export function Home() {
 
       <section id="try" className="band try" aria-labelledby="try-title">
         <h2 id="try-title" className="section-title">
-          Run a ₹1 check <em>yourself.</em>
+          Run a ₹1 check. <span className="soft">Your side or theirs.</span>
         </h2>
         <p className="lead">Test tokens and made-up names. No real rupees move.</p>
         {app}
