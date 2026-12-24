@@ -116,3 +116,7 @@ Worst case (a full warning list), measured on the local mock. On testnet with tw
 | Works end to end | Solo and two-wallet orders through the web app on BSC testnet | A manual run with MetaMask |
 | UX | Own wallet, one action per step, what you see beside what the chain sees | User test |
 | Mainnet readiness | Internal audit (not independent), tests, threat table, known limits, [verified source](#proven-on-bsc-testnet) | Independent audit |
+
+## License
+
+[MIT](LICENSE), by Team BROTHERHOOD.
