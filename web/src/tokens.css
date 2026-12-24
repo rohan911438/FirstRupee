@@ -1,0 +1,50 @@
+:root {
+  --paper: #f6f3ec;
+  --card: #fffdf8;
+  --ink: #16150f;
+  --muted: #55524a;
+  --edge: #8a8578;
+  --action: #2b3a8f;
+  --ok: #17603a;
+  --stop: #8a4b00;
+  --vault: #12130f;
+  --vault-text: #edeae0;
+  --vault-muted: #a7a498;
+  --seal: #f2c94c;
+  --on-action: #ffffff;
+
+  --font-display: "Instrument Serif", Georgia, serif;
+  --font-body: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --t-13: 0.8125rem;
+  --t-15: 0.9375rem;
+  --t-17: 1.0625rem;
+  --t-22: 1.375rem;
+  --t-32: clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem);
+  --t-hero: clamp(2.5rem, 6vw, 5rem);
+  --t-amount: clamp(3rem, 7vw, 6rem);
+  --t-amount-twin: clamp(2.25rem, 1rem + 5vw, 5rem);
+
+  --s-4: 0.25rem;
+  --s-8: 0.5rem;
+  --s-12: 0.75rem;
+  --s-16: 1rem;
+  --s-24: 1.5rem;
+  --s-40: 2.5rem;
+  --s-64: 4rem;
+  --s-96: 6rem;
+
+  --r-slip: 4px;
+  --r-control: 8px;
+  --target: 44px;
+  --max: 75rem;
+  --gutter: var(--s-16);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (min-width: 768px) {
+  :root {
+    --gutter: var(--s-24);
+  }
+}

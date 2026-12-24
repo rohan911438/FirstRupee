@@ -1,0 +1,131 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { API, getHealth, getRun, startRun, type Health } from "./api";
+import { AMOUNT, type Run, type Scenario, type Step } from "./data";
+
+export type Mode =
+  | { kind: "checking" }
+  | { kind: "preview"; reason: string }
+  | { kind: "live"; health: Health };
+
+const POLL_MS = 1500;
+const MAX_POLL_FAILURES = 4;
+const MAX_RUN_MS = 10 * 60_000;
+
+const sleep = (ms: number, signal: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(resolve, ms);
+    signal.addEventListener("abort", () => {
+      clearTimeout(timer);
+      reject(signal.reason);
+    });
+  });
+
+const STEPS: [string, Step["actor"], string][] = [
+  ["open", "seller", "Open order with a hidden amount"],
+  ["accept", "buyer", "Commit the paying account, encrypted"],
+  ["fund", "seller", "Enter what the bank shows, encrypted"],
+  ["confirm", "contract", "Buyer decrypts what was locked"],
+  ["paid", "buyer", "Mark the order paid"],
+  ["release", "seller", "Release to the buyer"],
+];
+
+async function simulate(scenario: Scenario, signal: AbortSignal, update: (patch: Partial<Run>) => void) {
+  const steps: Step[] = STEPS.slice(0, scenario === "clean" ? 6 : 4).map(([id, actor, label]) => ({ id, actor, label, state: "pending" }));
+  for (let i = 0; i < steps.length; i++) {
+    steps[i] = { ...steps[i], state: "active" };
+    update({ status: "running", steps: [...steps] });
+    await sleep(600, signal);
+    steps[i] = { ...steps[i], state: "done" };
+  }
+  const locked = scenario === "clean" ? AMOUNT : "0.00";
+  update({ status: "done", steps: [...steps], result: { orderId: "", agreed: AMOUNT, locked, fundTx: "" }, endedAt: Date.now() });
+}
+
+async function follow(scenario: Scenario, signal: AbortSignal, update: (patch: Partial<Run>) => void) {
+  const { runId } = await startRun(scenario, signal);
+  const deadline = Date.now() + MAX_RUN_MS;
+  let failures = 0;
+  while (Date.now() < deadline) {
+    await sleep(POLL_MS, signal);
+    let next;
+    try {
+      next = await getRun(runId, signal);
+      failures = 0;
+    } catch (error) {
+      if (++failures >= MAX_POLL_FAILURES) throw error;
+      continue;
+    }
+    const { status, steps, result, error } = next;
+    if (status === "error") return update({ status, steps, error: error ?? "The run did not finish.", endedAt: Date.now() });
+    if (status === "done") {
+      // Only the two known amounts count as an answer. Anything else is "not checked".
+      if (result?.locked !== AMOUNT && result?.locked !== "0.00") throw new Error("The server finished without a readable result.");
+      return update({ status, steps, result, endedAt: Date.now() });
+    }
+    update({ status, steps });
+  }
+  throw new Error("The run took too long.");
+}
+
+export function useDemo() {
+  const [mode, setMode] = useState<Mode>(API ? { kind: "checking" } : { kind: "preview", reason: "No demo server is configured." });
+  const [runs, setRuns] = useState<Partial<Record<Scenario, Run>>>({});
+  const [current, setCurrent] = useState<Scenario>();
+  const [busy, setBusy] = useState(false);
+  const controller = useRef<AbortController>(null);
+  const healthController = useRef<AbortController>(null);
+  const running = useRef(false);
+
+  const checkHealth = useCallback(async () => {
+    if (!API) return;
+    healthController.current?.abort();
+    const own = (healthController.current = new AbortController());
+    setMode({ kind: "checking" });
+    try {
+      const health = await getHealth(own.signal);
+      if (own.signal.aborted) return;
+      setRuns({});
+      setCurrent(undefined);
+      setMode(health.ready ? { kind: "live", health } : { kind: "preview", reason: health.reason ?? "The demo server is not ready." });
+    } catch (error) {
+      if (!own.signal.aborted) setMode({ kind: "preview", reason: (error as Error).message });
+    }
+  }, []);
+
+  useEffect(() => {
+    void checkHealth();
+    return () => {
+      healthController.current?.abort();
+      controller.current?.abort();
+    };
+  }, [checkHealth]);
+
+  const live = mode.kind === "live";
+
+  /** Runs the given scenarios one after another. Stops if the server cannot be reached. */
+  const run = useCallback(
+    async (...scenarios: Scenario[]) => {
+      if (running.current) return;
+      running.current = true;
+      setBusy(true);
+      const own = (controller.current = new AbortController());
+      for (const scenario of scenarios) {
+        const update = (patch: Partial<Run>) => setRuns((all) => ({ ...all, [scenario]: { ...all[scenario]!, ...patch } }));
+        setCurrent(scenario);
+        setRuns((all) => ({ ...all, [scenario]: { scenario, status: "queued", steps: [], live, startedAt: Date.now() } }));
+        try {
+          await (live ? follow : simulate)(scenario, own.signal, update);
+        } catch (error) {
+          if (own.signal.aborted) break;
+          update({ status: "error", error: (error as Error).message, result: undefined, endedAt: Date.now() });
+          break;
+        }
+      }
+      running.current = false;
+      setBusy(false);
+    },
+    [live],
+  );
+
+  return { mode, runs, current, busy, run, checkHealth };
+}
