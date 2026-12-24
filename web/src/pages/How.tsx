@@ -11,13 +11,12 @@ const ACCESS = [
   ["Wallet addresses, order state, timing", "Everyone", "Public"],
 ];
 
-// What the product does today, and what is left for the person to know. Keep both columns true.
 const PROTECTS = [
-  ["A stranger pays you", "The ₹1 shows who is paying before the real money moves. Wrong payer, nothing locks.", "You read the name in your own bank app. We don't connect to your bank."],
-  ["The payer switches after the ₹1", "Before release, you check the full payment too. A different payer blocks the release button.", "This check runs in your browser, not in the contract yet."],
-  ["A payer others have reported", "Two approved sellers' reports stop the lock. Reports end after 90 days.", "Reports can be wrong or abused, and a seller can test a payer. The arbiter and the reporters here are ours."],
-  ["Your bank asks questions", "Download a trade record with every step and transaction.", "It can't prove money is clean or stop an account freeze."],
-  ["People watching the chain", "Names and amounts are encrypted. Even we can't read the payer.", "Wallets, timing and order status are public, as on any blockchain."],
+  ["A stranger pays you", "The ₹1 shows who is paying before the real money moves. Wrong payer, nothing locks."],
+  ["The payer switches after the ₹1", "Before release, you check the full payment too. A different payer blocks the release button."],
+  ["A payer others have reported", "Two approved sellers' reports stop the lock. Reports end after 90 days."],
+  ["Your bank asks questions", "Download a trade record with the order's details and transactions."],
+  ["People watching the chain", "Names and amounts are encrypted. Even we can't read the payer."],
 ];
 
 const CONTRACTS = [
@@ -59,15 +58,13 @@ export function How() {
             <tr>
               <th scope="col">Risk</th>
               <th scope="col">What FirstRupee does</th>
-              <th scope="col">Good to know</th>
             </tr>
           </thead>
           <tbody>
-            {PROTECTS.map(([risk, does, know]) => (
+            {PROTECTS.map(([risk, does]) => (
               <tr key={risk}>
                 <th scope="row">{risk}</th>
                 <td data-label="What we do">{does}</td>
-                <td data-label="Good to know">{know}</td>
               </tr>
             ))}
           </tbody>
@@ -76,8 +73,8 @@ export function How() {
 
       <h2>About this demo</h2>
       <p>
-        It runs on BSC testnet with test tokens and works best in desktop Chrome or Edge. It depends on Zama's test network, which can be slow. The bot is ours and
-        never sees a name or an amount. We added the two reports on Ravi Kumar 9999 ourselves. Any wallet can sell here; at launch, sellers would be approved first.
+        It runs on BSC testnet with test tokens and made-up names. The bot is ours and never sees a name or an amount. We added the two reports on Ravi Kumar 9999
+        ourselves.
       </p>
 
       <h2>Contracts on BSC testnet</h2>
