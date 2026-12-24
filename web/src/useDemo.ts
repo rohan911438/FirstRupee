@@ -118,6 +118,12 @@ export function useDemo() {
         } catch (error) {
           if (own.signal.aborted) break;
           update({ status: "error", error: (error as Error).message, result: undefined, endedAt: Date.now() });
+          // A step left "in progress" next to "not checked" would mislead.
+          setRuns((all) => {
+            const failed = all[scenario]!;
+            const steps = failed.steps.map((step) => (step.state === "active" ? { ...step, state: "failed" as const } : step));
+            return { ...all, [scenario]: { ...failed, steps } };
+          });
           break;
         }
       }

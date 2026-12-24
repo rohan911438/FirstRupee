@@ -6,6 +6,7 @@ import { TOKEN, UNDERLYING, artifact, publicClient, send, tokenAbi, underlyingAb
 
 const deployer = wallet("DEPLOYER");
 const sellers = ["SELLER_A", "SELLER_B", "SELLER_C"].map(wallet);
+// SELLER_C and the buyer pay for every demo run; top them up further before judging.
 const gasEach = parseEther("0.001");
 const file = new URL("../../server/deployments/bscTestnet.json", import.meta.url);
 const balanceOf = (who) => publicClient.getBalance({ address: who.account.address });

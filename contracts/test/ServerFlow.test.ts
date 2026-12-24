@@ -24,8 +24,11 @@ describe("Backend demo flow", function () {
 
     const flow = createFlow({
       buyer: buyer.address,
-      send: async (role: string, fn: string, args: unknown[]) =>
-        (await (await escrow.connect(people[role])[fn](...args)).wait()).hash,
+      send: async (role: string, fn: string, args: unknown[]) => {
+        const receipt = await (await escrow.connect(people[role])[fn](...args)).wait();
+        const log = receipt.logs.find((l: any) => l.address === address && l.topics[1]);
+        return { hash: receipt.hash, blockNumber: receipt.blockNumber, orderId: log ? BigInt(log.topics[1]) : undefined };
+      },
       read: (fn: string, args: unknown[]) => escrow[fn](...args),
       encrypt: async (role: string, type: string, value: bigint) => {
         const who = { value, contractAddress: address, userAddress: people[role].address };

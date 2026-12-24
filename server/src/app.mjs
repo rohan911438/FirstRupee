@@ -11,8 +11,21 @@ const LABELS = {
   release: ["seller", "Release to the buyer"],
 };
 
-export function createApp({ health, scenarios, run, afterRun = async () => {}, origin = "*", dailyLimit = 100, maxQueued = 5 }) {
+export function createApp({
+  health,
+  scenarios,
+  run,
+  afterRun = async () => {},
+  origin = "*",
+  dailyLimit = 100,
+  maxQueued = 5,
+  cooldownMs = 20_000,
+  runTimeoutMs = 180_000,
+}) {
   const runs = new Map();
+  const lastRun = new Map();
+  const perDay = Number.isFinite(dailyLimit) && dailyLimit >= 0 ? dailyLimit : 100;
+  const allowedOrigin = origin === "*" ? "*" : origin.replace(/\/+$/, "");
   let queue = Promise.resolve();
   let waiting = 0;
   let day = "";
@@ -33,18 +46,31 @@ export function createApp({ health, scenarios, run, afterRun = async () => {}, o
     // One run at a time: the demo wallets share nonces.
     queue = queue.then(async () => {
       entry.status = "running";
+      // A hung relayer or RPC must not block the queue. The signal also stops further transactions.
+      const controller = new AbortController();
+      let timer;
+      const expired = new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          controller.abort(new Error("run timed out"));
+          reject(controller.signal.reason);
+        }, runTimeoutMs);
+      });
       try {
-        const { result, used } = await run(scenario, (id, patch) => Object.assign(entry.steps.find((s) => s.id === id), patch));
+        const work = run(scenario, (id, patch) => Object.assign(entry.steps.find((s) => s.id === id), patch), controller.signal);
+        const { result } = await Promise.race([work, expired]);
         entry.result = result;
         entry.status = "done";
-        if (used > 0n) await afterRun().catch((error) => console.error("replenish failed:", error.shortMessage ?? error.message));
       } catch (error) {
         console.error("run failed:", error.shortMessage ?? error.message);
         entry.status = "error";
         entry.error = "The run did not finish, so this payer was not checked.";
+        for (const step of entry.steps) if (step.state === "active") step.state = "failed";
       } finally {
-        waiting--;
+        clearTimeout(timer);
       }
+      // Runs after success and failure alike, so the demo seller never drains.
+      await afterRun(scenario).catch((error) => console.error("replenish failed:", error.shortMessage ?? error.message));
+      waiting--;
     });
     return entry;
   }
@@ -53,7 +79,7 @@ export function createApp({ health, scenarios, run, afterRun = async () => {}, o
     response.writeHead(status, {
       "content-type": "application/json",
       "cache-control": "no-store",
-      "access-control-allow-origin": origin,
+      "access-control-allow-origin": allowedOrigin,
       "access-control-allow-headers": "content-type",
       "access-control-allow-methods": "GET,POST,OPTIONS",
       "x-content-type-options": "nosniff",
@@ -61,8 +87,8 @@ export function createApp({ health, scenarios, run, afterRun = async () => {}, o
     response.end(body === undefined ? undefined : JSON.stringify(body));
   }
 
-  return createServer(async (request, response) => {
-    const { pathname } = new URL(request.url, "http://localhost");
+  async function handle(request, response) {
+    const pathname = request.url.split("?")[0];
     if (request.method === "OPTIONS") return reply(response, 204);
     if (request.method === "GET" && pathname === "/api/health") return reply(response, 200, health());
 
@@ -72,6 +98,12 @@ export function createApp({ health, scenarios, run, afterRun = async () => {}, o
     }
 
     if (request.method === "POST" && pathname === "/api/runs") {
+      // Forces a CORS preflight, so other websites cannot make their visitors start runs.
+      if (!request.headers["content-type"]?.startsWith("application/json")) {
+        return reply(response, 415, { error: "Send JSON" });
+      }
+      const from = request.headers.origin;
+      if (allowedOrigin !== "*" && from && from !== allowedOrigin) return reply(response, 403, { error: "Origin not allowed" });
       let text = "";
       for await (const part of request) {
         text += part;
@@ -90,11 +122,26 @@ export function createApp({ health, scenarios, run, afterRun = async () => {}, o
       const now = new Date().toISOString().slice(0, 10);
       if (now !== day) [day, today] = [now, 0];
       // Each run spends test gas, so cap the queue and the day.
-      if (waiting >= maxQueued || today >= dailyLimit) return reply(response, 429, { error: "The demo is busy. Try again later." });
+      // The last forwarded address is the one the host's proxy added.
+      const client = request.headers["x-forwarded-for"]?.split(",").at(-1).trim() || request.socket.remoteAddress;
+      const tooSoon = Date.now() - (lastRun.get(client) ?? 0) < cooldownMs;
+      if (tooSoon || waiting >= maxQueued || today >= perDay) {
+        return reply(response, 429, { error: "The demo is busy. Try again in a moment." });
+      }
+      if (lastRun.size > 1000) lastRun.clear();
+      lastRun.set(client, Date.now());
       today++;
       return reply(response, 202, { runId: start(scenario).runId });
     }
 
     return reply(response, 404, { error: "Not found" });
+  }
+
+  return createServer((request, response) => {
+    // Aborted uploads and odd URLs must never take the process down.
+    handle(request, response).catch((error) => {
+      console.error("request failed:", error.message);
+      if (!response.headersSent && !response.destroyed) reply(response, 400, { error: "Bad request" });
+    });
   });
 }

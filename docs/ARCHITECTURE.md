@@ -12,11 +12,11 @@ Worst case `fund` (four other sellers, ten warnings each) on the local mock: abo
 | --- | --- |
 | `FirstRupeeEscrow` | Orders, encrypted match, holding and releasing tokens |
 | `WarningGuard` | Encrypted warnings; returns the amount or encrypted zero; only the escrow may call it |
-| Web app | Builds and encrypts the fingerprint in the browser; seller, buyer and observer views |
+| Web app | Seller, buyer and observer views of the demo runs |
 | Token | Zama's confidential test USDC (ERC-7984) on BSC testnet; a mock in local tests |
 | Arbiter | Named address that settles disputes |
 
-There is no backend holding money or a readable list.
+The one-click demo adds a backend that runs test wallets: it encrypts and decrypts for them. It holds no readable warning list and no real money. A real deployment would do the encryption in each user's browser.
 
 ## Order states
 

@@ -45,17 +45,23 @@ function person(role) {
 
 async function write(role, request) {
   const hash = await person(role).client.writeContract(request);
-  const receipt = await publicClient.waitForTransactionReceipt({ hash });
+  const receipt = await publicClient.waitForTransactionReceipt({ hash, timeout: 90_000 });
   if (receipt.status !== "success") throw new Error(`${request.functionName} reverted`);
-  return hash;
+  // The escrow's StateChanged event carries the order id as its first indexed field.
+  const log = receipt.logs.find((entry) => entry.address.toLowerCase() === request.address.toLowerCase() && entry.topics[1]);
+  return { hash, blockNumber: receipt.blockNumber, orderId: log ? BigInt(log.topics[1]) : undefined };
 }
 
 /** The `env` the order flow runs against. */
-export function testnetEnv() {
+export function testnetEnv(signal) {
   const escrow = { address: deployment.escrow, abi: escrowAbi };
   return {
     buyer: person("BUYER").address,
-    send: (role, functionName, args) => write(role, { ...escrow, functionName, args }),
+    send: (role, functionName, args) => {
+      // After a timeout, send nothing more. The refund of a failed run is the one exception.
+      if (functionName !== "concede") signal?.throwIfAborted();
+      return write(role, { ...escrow, functionName, args });
+    },
     read: (functionName, args) => publicClient.readContract({ ...escrow, functionName, args }),
     async encrypt(role, type, value) {
       const who = person(role);
@@ -74,6 +80,9 @@ export function testnetEnv() {
     },
   };
 }
+
+export const addressOf = (role) => privateKeyToAccount(process.env[`${role}_KEY`]).address;
+export const gasBalance = (role) => publicClient.getBalance({ address: addressOf(role) });
 
 /** Gives a seller mock USDC again after a clean run. */
 export async function fundSeller(role, amount) {

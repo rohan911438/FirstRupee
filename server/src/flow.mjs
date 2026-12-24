@@ -32,50 +32,78 @@ export function createFlow(env) {
       }
     }
 
-    let orderId, fundTx, locked;
+    let orderId, openBlock, fundTx, locked;
     await step("open", async () => {
       const sum = await env.encrypt(seller, "euint64", amount);
-      const txHash = await env.send(seller, "openOrder", [env.buyer, sum.handle, sum.proof]);
-      // Orders are created one at a time by the run queue, so the newest id is ours.
-      orderId = await env.read("orderCount", []);
-      return { txHash, ciphertext: sum.handle };
+      const sent = await env.send(seller, "openOrder", [env.buyer, sum.handle, sum.proof]);
+      // The id comes from our own receipt, never from a later "latest" read.
+      orderId = sent.orderId;
+      openBlock = sent.blockNumber;
+      return { txHash: sent.hash, ciphertext: sum.handle };
     });
     await step("accept", async () => {
       const key = await env.encrypt("BUYER", "euint128", declared);
-      const txHash = await env.send("BUYER", "accept", [orderId, key.handle, key.proof]);
+      const { hash: txHash } = await env.send("BUYER", "accept", [orderId, key.handle, key.proof]);
       return { txHash, ciphertext: key.handle };
     });
     await step("fund", async () => {
       const key = await env.encrypt(seller, "euint128", seen);
-      fundTx = await env.send(seller, "fund", [orderId, key.handle, key.proof]);
+      fundTx = (await env.send(seller, "fund", [orderId, key.handle, key.proof])).hash;
       return { txHash: fundTx, ciphertext: key.handle };
     });
-    await step("confirm", async () => {
+    try {
+      await step("confirm", async () => {
+        const order = await funded(orderId);
+        locked = await env.decrypt("BUYER", order.locked);
+        return { ciphertext: order.locked };
+      });
+    } catch (error) {
+      await giveBack(orderId);
+      throw error;
+    }
+    return { orderId, openBlock, fundTx, locked, step };
+  }
+
+  /** A lagging RPC node can return an empty order, which would decrypt to a false zero. Wait for the real one. */
+  async function funded(orderId) {
+    for (let attempt = 0; attempt < 10; attempt++) {
       const order = await env.read("getOrder", [orderId]);
-      locked = await env.decrypt("BUYER", order.locked);
-      return { ciphertext: order.locked };
-    });
-    return { orderId, fundTx, locked, step };
+      if (Number(order.state) >= 3 && BigInt(order.locked) !== 0n) return order;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+    throw new Error("The funded order could not be read");
+  }
+
+  /** Returns locked tokens to the seller after a failed run. Harmless if the order is already settled. */
+  async function giveBack(orderId) {
+    await env.send("BUYER", "concede", [orderId]).catch(() => {});
   }
 
   /** Marks an order paid and has the seller report it. Used to seed the warned payer. */
   async function warn(seller, payer) {
-    const { orderId } = await placeOrder(seller, { declared: payer, seen: payer }, STAKE);
+    const { orderId, locked } = await placeOrder(seller, { declared: payer, seen: payer }, STAKE);
+    // A zero lock would record an empty warning and still succeed, so refuse it.
+    if (locked !== STAKE) throw new Error("No stake was locked, so no warning was recorded");
     await env.send("BUYER", "markPaid", [orderId]);
     await env.send(seller, "report", [orderId]);
   }
 
   async function runScenario(name, onStep) {
     const { orderId, fundTx, locked, step } = await placeOrder("SELLER_C", SCENARIOS[name], AMOUNT, onStep);
-    const expected = name === "clean" ? AMOUNT : 0n;
-    // A wrong amount means the demo state is broken. Never present it as a result.
-    if (locked !== expected) throw new Error("The locked amount was not what this scenario expects");
+    try {
+      const expected = name === "clean" ? AMOUNT : 0n;
+      // A wrong amount means the demo state is broken. Never present it as a result.
+      if (locked !== expected) throw new Error("The locked amount was not what this scenario expects");
 
-    if (name === "clean") {
-      await step("paid", async () => ({ txHash: await env.send("BUYER", "markPaid", [orderId]) }));
-      await step("release", async () => ({ txHash: await env.send("SELLER_C", "release", [orderId]) }));
+      if (name === "clean") {
+        await step("paid", async () => ({ txHash: (await env.send("BUYER", "markPaid", [orderId])).hash }));
+        await step("release", async () => ({ txHash: (await env.send("SELLER_C", "release", [orderId])).hash }));
+      }
+    } catch (error) {
+      await giveBack(orderId);
+      throw error;
     }
-    return { result: { orderId: String(orderId), agreed: money(AMOUNT), locked: money(locked), fundTx }, used: locked };
+    return { result: { orderId: String(orderId), agreed: money(AMOUNT), locked: money(locked), fundTx } };
   }
 
   return { placeOrder, warn, runScenario };
