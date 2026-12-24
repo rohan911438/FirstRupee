@@ -15,7 +15,7 @@ describe("FirstRupee", function () {
 
   beforeEach(async function () {
     [admin, a, b, c, buyer, arbiter, outsider] = await ethers.getSigners();
-    guard = await ethers.deployContract("WarningGuard");
+    guard = await ethers.deployContract("WarningGuard", [true]);
     token = await ethers.deployContract("MockConfidentialToken");
     escrow = await ethers.deployContract("FirstRupeeEscrow", [token.target, guard.target, arbiter.address]);
     escrowAddress = await escrow.getAddress();
@@ -279,6 +279,35 @@ describe("FirstRupee", function () {
     await (await escrow.connect(a).report(id)).wait();
     await warn(b, MULE);
     expect(await locked((await order(c, MULE)).id)).to.equal(0n);
+  });
+
+  it("lets any wallet join and trade, but not warn others", async function () {
+    const stranger = (await ethers.getSigners())[9];
+    await (await guard.connect(stranger).join()).wait();
+    expect(await guard.isSeller(stranger.address)).to.equal(true);
+    expect(await guard.isReporter(stranger.address)).to.equal(false);
+  });
+
+  it("lets a joined seller trade and report, without their warnings counting", async function () {
+    const signers = await ethers.getSigners();
+    const joined = [signers[8], signers[9]];
+    for (const seller of joined) {
+      await (await guard.connect(seller).join()).wait();
+      await (await token.mint(seller.address, 10n * AMOUNT)).wait();
+      await (await token.connect(seller).setOperator(escrowAddress, 2n ** 47n)).wait();
+      await warn(seller, MULE);
+    }
+    expect(await locked((await order(c, MULE)).id)).to.equal(AMOUNT);
+  });
+
+  it("refuses joining on a closed deployment", async function () {
+    const closed = await ethers.deployContract("WarningGuard", [false]);
+    await expect(closed.connect(buyer).join()).to.be.revertedWithCustomError(closed, "NotAllowed");
+  });
+
+  it("does not let a removed seller join again", async function () {
+    await (await guard.removeReporter(c.address)).wait();
+    await expect(guard.connect(c).join()).to.be.revertedWithCustomError(guard, "NotAllowed");
   });
 
   it("builds the same fingerprint from either masked form", function () {

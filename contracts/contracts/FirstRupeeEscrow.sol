@@ -64,7 +64,7 @@ contract FirstRupeeEscrow is ZamaBscConfig {
     }
 
     function openOrder(address buyer, externalEuint64 encryptedAmount, bytes calldata proof) external returns (uint256 id) {
-        if (!guard.isReporter(msg.sender) || buyer == msg.sender || buyer == address(0)) revert NotAllowed();
+        if (!guard.isSeller(msg.sender) || buyer == msg.sender || buyer == address(0)) revert NotAllowed();
         euint64 amount = FHE.fromExternal(encryptedAmount, proof);
         FHE.allowThis(amount);
         FHE.allow(amount, msg.sender);
@@ -92,7 +92,7 @@ contract FirstRupeeEscrow is ZamaBscConfig {
     function fund(uint256 id, externalEuint128 encryptedSeen, bytes calldata proof) external {
         Order storage order = _orders[id];
         // A removed seller loses access to the warning list, including through orders opened earlier.
-        if (msg.sender != order.seller || !guard.isReporter(msg.sender)) revert NotAllowed();
+        if (msg.sender != order.seller || !guard.isSeller(msg.sender)) revert NotAllowed();
         if (order.state != State.Accepted) revert WrongState();
         // State first: the token and guard calls below are external.
         order.deadline = uint64(block.timestamp + PAY_WINDOW);

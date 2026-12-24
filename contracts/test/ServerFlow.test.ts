@@ -11,7 +11,7 @@ const { ethers, fhevm } = await network.connect();
 async function setup() {
   const [admin, sellerA, sellerB, sellerC, buyer, arbiter] = await ethers.getSigners();
   const people: Record<string, any> = { SELLER_A: sellerA, SELLER_B: sellerB, SELLER_C: sellerC, BUYER: buyer };
-  const guard = await ethers.deployContract("WarningGuard");
+  const guard = await ethers.deployContract("WarningGuard", [true]);
   const token = await ethers.deployContract("MockConfidentialToken");
   const escrow: any = await ethers.deployContract("FirstRupeeEscrow", [token.target, guard.target, arbiter.address]);
   const address = await escrow.getAddress();

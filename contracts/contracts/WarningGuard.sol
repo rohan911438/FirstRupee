@@ -23,9 +23,14 @@ contract WarningGuard is ZamaBscConfig {
     address[] public reporters;
     mapping(address => bool) public isReporter;
     address public escrow;
+    /// @notice True only on a demo deployment, where any wallet may sell. Who may warn is always admin-curated.
+    bool public immutable openSelling;
+    mapping(address => bool) public isSeller;
+    mapping(address => bool) public banned;
     uint64 private _lastId;
     mapping(address => Entry[]) private _entries;
 
+    event SellerJoined(address indexed seller);
     event ReporterAdded(address indexed reporter);
     event ReporterRemoved(address indexed reporter);
     event EscrowSet(address indexed escrow);
@@ -51,13 +56,23 @@ contract WarningGuard is ZamaBscConfig {
         _;
     }
 
-    constructor() {
+    constructor(bool openSelling_) {
         admin = msg.sender;
+        openSelling = openSelling_;
+    }
+
+    /// @notice Lets a wallet sell on an open deployment. It gains no say over other sellers' orders.
+    function join() external {
+        if (!openSelling || banned[msg.sender]) revert NotAllowed();
+        isSeller[msg.sender] = true;
+        emit SellerJoined(msg.sender);
     }
 
     function addReporter(address reporter) external onlyAdmin {
         if (isReporter[reporter] || reporters.length == MAX_REPORTERS) revert ReporterLimit();
         isReporter[reporter] = true;
+        isSeller[reporter] = true;
+        banned[reporter] = false;
         reporters.push(reporter);
         emit ReporterAdded(reporter);
     }
@@ -72,6 +87,8 @@ contract WarningGuard is ZamaBscConfig {
     function removeReporter(address reporter) external onlyAdmin {
         if (!isReporter[reporter]) revert UnknownReporter();
         isReporter[reporter] = false;
+        isSeller[reporter] = false;
+        banned[reporter] = true;
         delete _entries[reporter];
         for (uint256 i = 0; i < reporters.length; i++) {
             if (reporters[i] == reporter) {
@@ -88,8 +105,9 @@ contract WarningGuard is ZamaBscConfig {
     }
 
     /// @notice Stores a warning. An encrypted zero is a harmless placeholder that matches no payer.
+    /// @dev Any seller may write; `screen` reads only admitted reporters, so others count for nothing.
     function record(address reporter, euint128 subject) external onlyConsumer {
-        if (!isReporter[reporter]) revert UnknownReporter();
+        if (!isSeller[reporter]) revert UnknownReporter();
         if (!FHE.isSenderAllowed(subject)) revert NotAllowed();
 
         Entry[] storage list = _entries[reporter];

@@ -22,7 +22,8 @@ async function deploy(name, args = []) {
 
 let deployment = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
 if (!deployment) {
-  const guard = await deploy("WarningGuard");
+  // Open selling: this is the public testnet demo. A real deployment would pass false.
+  const guard = await deploy("WarningGuard", [true]);
   const escrow = await deploy("FirstRupeeEscrow", [TOKEN, guard, wallet("ARBITER").account.address]);
   deployment = { chainId: 97, token: TOKEN, underlying: UNDERLYING, guard, escrow };
   mkdirSync(new URL("./", file), { recursive: true });
