@@ -8,7 +8,7 @@ Every prompt has the same structure: **Goal, Context, Tasks, Constraints, Done w
 | --- | --- | --- |
 | [00-project-context](00-project-context.md) | Shared rules; paste first | Reference |
 | [01-contracts](01-contracts.md) | Contracts and local tests | Done: 23 local tests pass, audited, fixes applied |
-| [02-testnet](02-testnet.md) | BSC testnet round trip | Scripts written; waiting for test BNB |
+| [02-testnet](02-testnet.md) | BSC testnet round trip | Contracts deployed; seller setup and test orders need more test BNB |
 | [03-web-app](03-web-app.md) | Seller, buyer and observer views | Not started |
 | [04-tests-and-threats](04-tests-and-threats.md) | Hardening | Not started |
 | [05-demo-and-submission](05-demo-and-submission.md) | Video, website, X thread | Not started |
