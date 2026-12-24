@@ -1,12 +1,18 @@
-# Demo backend
+# Demo service
 
-Runs the three demo scenarios with testnet wallets so a judge needs no wallet. It holds those wallets' keys and decrypts on the buyer's behalf, and the web app says so.
+Hands a visitor's wallet test funds and runs the counterparty bot for people trying the app alone. It never encrypts, decrypts or sees a value: encrypted inputs are made in the visitor's browser for the bot's address. Two people can trade without it.
 
-- `GET /api/health`, `POST /api/runs {"scenario":"clean|warned|mismatch"}`, `GET /api/runs/:id`
-- Env: `SELLER_A_KEY`, `SELLER_B_KEY`, `SELLER_C_KEY`, `BUYER_KEY`, `WEB_ORIGIN`, `DAILY_LIMIT`, optional `RPC_URL`, `PORT`
-- Needs `deployments/bscTestnet.json` (written by `contracts/scripts/deploy.mjs`)
-- `MIN_GAS_TBNB` (default 0.0015): below this balance on `SELLER_C` or `BUYER` the server reports not ready.
-- Before judging: the sellers' operator approval lasts 60 days from setup and warnings last 90, so rerun `deploy.mjs` and the seed after that. Top up `SELLER_C` and `BUYER` with test gas.
-- After each deployment, make the encrypted inputs and commit them: `node --env-file=../contracts/.env src/make-pool.mjs 15`. The hosted server cannot make proofs on a free plan.
-- After deployment, once: `node --env-file=../contracts/.env src/seed.mjs`
-- Local run: `node --env-file=../contracts/.env src/server.mjs`
+| Endpoint | Does |
+| --- | --- |
+| `GET /api/health` | Readiness, contract and bot addresses |
+| `POST /api/fund-me` | Sends 0.001 tBNB to an empty wallet; for a seller also 5,000 test cUSDC |
+| `POST /api/bot/open` | Bot seller opens an order for the caller |
+| `POST /api/bot/:id/:action` | `accept`, `markPaid`, `concede` as bot buyer; `fund`, `release`, `cancel` as bot seller |
+
+Every POST is signed by the visitor's wallet, is rate limited, and may act only on an order between that wallet and the bot.
+
+- Env: `FAUCET_KEY`, `SELLER_C_KEY` (bot seller), `BUYER_KEY` (bot buyer), `WEB_ORIGIN`, optional `PORT`. The deployer key is never put on the host.
+- Needs `deployments/bscTestnet.json` (written by `contracts/scripts/deploy.mjs`).
+- Below 0.0012 tBNB on any of the three wallets the service reports not ready. Top them up before judging.
+- After deployment, once: `node --env-file=../contracts/.env src/seed.mjs` (needs the two warning sellers' keys).
+- Local run: `node --env-file=../contracts/.env src/service.mjs`

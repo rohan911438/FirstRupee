@@ -6,7 +6,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "start": "node src/server.mjs",
+    "start": "node src/service.mjs",
     "seed": "node src/seed.mjs",
     "test": "node --test \"test/*.test.mjs\""
   },

@@ -1,4 +1,4 @@
-# Render blueprint for the demo backend (free plan). Keys are entered in the Render dashboard.
+# Render blueprint for the demo service (free plan). Keys are entered in the Render dashboard.
 services:
   - type: web
     name: firstrupee-server
@@ -13,11 +13,7 @@ services:
         value: "24"
       - key: WEB_ORIGIN
         sync: false
-      - key: DAILY_LIMIT
-        value: "60"
-      - key: SELLER_A_KEY
-        sync: false
-      - key: SELLER_B_KEY
+      - key: FAUCET_KEY
         sync: false
       - key: SELLER_C_KEY
         sync: false

@@ -49,15 +49,15 @@ async function write(role, request) {
 
 const toHex = (value) => (typeof value === "string" ? value : bytesToHex(value));
 
-/** Encrypts several values under one proof. Heavy: about 33 CPU-seconds. */
-export async function encryptMany(role, values) {
+/** Encrypts several values under one proof. */
+async function encryptMany(role, values) {
   const who = person(role);
   const out = await who.sdk.encrypt({ values, contractAddress: deployment.escrow, userAddress: who.address });
   return { handles: out.encryptedValues.map(toHex), proof: toHex(out.inputProof) };
 }
 
-/** The `env` the order flow runs against. With a pool, nothing is encrypted here. */
-export function testnetEnv(signal, pool) {
+/** The `env` the order flow runs against, for the seed and test scripts. */
+export function testnetEnv(signal) {
   const escrow = { address: deployment.escrow, abi: escrowAbi };
   return {
     buyer: person("BUYER").address,
@@ -68,11 +68,6 @@ export function testnetEnv(signal, pool) {
     },
     read: (functionName, args) => publicClient.readContract({ ...escrow, functionName, args }),
     async encrypt(role, type, value) {
-      if (pool) {
-        const made = pool.take(role, type, String(value));
-        if (!made) throw new Error("No encrypted input prepared for this value");
-        return made;
-      }
       const { handles, proof } = await encryptMany(role, [{ type, value }]);
       return { handle: handles[0], proof };
     },
