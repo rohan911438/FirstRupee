@@ -10,15 +10,16 @@ Checked against the code on 24 December 2026. **Done** means it was run; **Writt
 | Handle access review | Done | Internal audit; table in `docs/ARCHITECTURE.md` |
 | Worst-case `fund` under 20M HCU, 5M depth | Done on the mock | Test "stays within compute limits" |
 
-## 02 Testnet round trip: not done
+## 02 Testnet round trip: clean order done
 
 | Item | State |
 | --- | --- |
 | Deploy both contracts, set the escrow, add three sellers | Done |
-| Mint, wrap, set operator | Waiting for test BNB |
-| One clean and one warned order, decrypted | Waiting for test BNB |
+| Mint, wrap, set operator | Done for the demo seller |
+| One clean order, decrypted | Done: 500.00, see `docs/TESTNET.md` |
+| One warned order, decrypted to zero | Waiting for test BNB |
 | Verify on BscScan | Waiting: publishes the source, needs a yes |
-| Record transaction links and latency | Waiting for the orders |
+| Record transaction links and latency | Links for the clean order; latency unmeasured |
 
 ## 03 Web app: built, not run on testnet
 
@@ -51,6 +52,6 @@ Checked against the code on 24 December 2026. **Done** means it was run; **Writt
 
 ## Needs the owner
 
-- About 0.01 tBNB on the deployer
+- About 0.01 tBNB more on the deployer
 - A decision on pushing (hosting and CI need it) and on publishing contract source
 - The Rs 1 bank test and the eligibility email

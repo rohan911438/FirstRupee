@@ -1,6 +1,6 @@
 # Architecture
 
-Status: deployed on BSC testnet (escrow `0x955171817d4a922445cc9de40955401a34a19156`, guard `0x404897c0aa4b60f01051ac1028566f3b33291e26`). Behaviour is tested on the local mock only. The testnet FHE executor (v0.6.0) includes the `isIn` function, which has not yet been run from these contracts.
+Status: deployed on BSC testnet (escrow `0x955171817d4a922445cc9de40955401a34a19156`, guard `0x404897c0aa4b60f01051ac1028566f3b33291e26`). One clean order has run on testnet (see `docs/TESTNET.md`); everything else is tested on the local mock only. The testnet FHE executor (v0.6.0) includes the `isIn` function, which has not yet been run from these contracts.
 
 ## Measured so far
 

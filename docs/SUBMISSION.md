@@ -8,7 +8,7 @@ Fill every `[pending]` with a real link or number. Delete any claim that testnet
 | --- | --- | --- |
 | Use case | A public warning list would accuse people and tip them off | `docs/WHY.md` |
 | Who decrypts | Amounts: seller and buyer. Fingerprints and warnings: no wallet | Table in `docs/ARCHITECTURE.md` |
-| Works end to end | Clean, warned and mismatched orders on BSC testnet | [pending: transaction links] |
+| Works end to end | Clean, warned and mismatched orders on BSC testnet | Clean: `docs/TESTNET.md`. [pending: warned and mismatch] |
 | UX | One click per scenario, no wallet needed | [pending: website] |
 | Mainnet readiness | Audited by us, tests in CI, threat table, known limits | `contracts/test`, [pending: CI run], `docs/ARCHITECTURE.md` |
 

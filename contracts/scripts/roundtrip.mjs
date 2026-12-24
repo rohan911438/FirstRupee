@@ -4,8 +4,9 @@ import { ZamaSDK } from "@zama-fhe/sdk";
 import { bscTestnet } from "@zama-fhe/sdk/chains";
 import { node } from "@zama-fhe/sdk/node";
 import { createConfig } from "@zama-fhe/sdk/viem";
-import { bytesToHex, randomBytes } from "viem";
-import { RPC, artifact, publicClient, send, wallet } from "./testnet-common.mjs";
+import { randomBytes } from "node:crypto";
+import { bytesToHex, parseAbi, parseEther } from "viem";
+import { RPC, TOKEN, UNDERLYING, artifact, publicClient, send, tokenAbi, underlyingAbi, wallet } from "./testnet-common.mjs";
 
 const deployment = JSON.parse(readFileSync(new URL("../../server/deployments/bscTestnet.json", import.meta.url), "utf8"));
 const escrow = { address: deployment.escrow, abi: artifact("FirstRupeeEscrow").abi };
@@ -52,6 +53,29 @@ function expect(label, actual, wanted) {
 
 const AMOUNT = 500_000_000n;
 const STAKE = 10_000_000n;
+/** Gives SELLER_C and the buyer just enough gas and tokens for one order, using very little test BNB. */
+async function prepareSmoke() {
+  const deployer = wallet("DEPLOYER");
+  for (const [client, wanted] of [[c, "0.00048"], [buyer, "0.00007"]]) {
+    const have = await publicClient.getBalance({ address: client.account.address });
+    if (have >= parseEther(wanted)) continue;
+    const hash = await deployer.sendTransaction({ to: client.account.address, value: parseEther(wanted) - have });
+    await publicClient.waitForTransactionReceipt({ hash });
+  }
+  const operator = parseAbi(["function isOperator(address holder, address spender) view returns (bool)"]);
+  const me = c.account.address;
+  if (await publicClient.readContract({ address: TOKEN, abi: operator, functionName: "isOperator", args: [me, escrow.address] })) return;
+  const supply = 2_000_000_000n;
+  await send(c, { address: UNDERLYING, abi: underlyingAbi, functionName: "mint", args: [me, supply] });
+  await send(c, { address: UNDERLYING, abi: underlyingAbi, functionName: "approve", args: [TOKEN, supply] });
+  await send(c, { address: TOKEN, abi: tokenAbi, functionName: "wrap", args: [me, supply] });
+  await send(c, { address: TOKEN, abi: tokenAbi, functionName: "setOperator", args: [escrow.address, Math.floor(Date.now() / 1000) + 60 * 86400] });
+}
+
+// --clean-only runs a single matched order, for when test BNB is short.
+const cleanOnly = process.argv.includes("--clean-only");
+if (cleanOnly) await prepareSmoke();
+
 // Fresh random fingerprints so reruns are not affected by earlier warnings.
 const honest = BigInt(bytesToHex(randomBytes(16)));
 const mule = BigInt(bytesToHex(randomBytes(16)));
@@ -59,6 +83,11 @@ const mule = BigInt(bytesToHex(randomBytes(16)));
 const clean = await order(c, honest, AMOUNT);
 expect("clean", clean.locked, AMOUNT);
 await step(c, "release", [clean.id]);
+if (cleanOnly) {
+  for (const t of timings) console.log(t.functionName.padEnd(10), `${t.ms}ms`, `gas ${t.gas}`, t.hash);
+  for (const sdk of sdks.values()) sdk.terminate();
+  process.exit(0);
+}
 
 for (const seller of [a, b]) {
   const bad = await order(seller, mule, STAKE);
