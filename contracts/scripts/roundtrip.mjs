@@ -7,6 +7,7 @@ import { createConfig } from "@zama-fhe/sdk/viem";
 import { randomBytes } from "node:crypto";
 import { bytesToHex, parseAbi, parseEther } from "viem";
 import { RPC, TOKEN, UNDERLYING, artifact, publicClient, send, tokenAbi, underlyingAbi, wallet } from "./testnet-common.mjs";
+import { confirmWarnings } from "./confirm-warnings.mjs";
 
 const deployment = JSON.parse(readFileSync(new URL("../../server/deployments/bscTestnet.json", import.meta.url), "utf8"));
 const escrow = { address: deployment.escrow, abi: artifact("FirstRupeeEscrow").abi };
@@ -94,6 +95,7 @@ for (const seller of [a, b]) {
   await step(buyer, "markPaid", [bad.id]);
   await step(seller, "report", [bad.id]);
 }
+await confirmWarnings(["SELLER_A", "SELLER_B"]);
 const warned = await order(c, mule, AMOUNT);
 expect("warned", warned.locked, 0n);
 

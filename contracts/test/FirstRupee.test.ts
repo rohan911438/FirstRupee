@@ -9,6 +9,12 @@ const HONEST = fingerprint("Asha Verma", "XXXXXX3210@ybl");
 const MULE = fingerprint("Ravi Kumar", "XXXXXX9999");
 const OTHER = fingerprint("Neha Singh", "XXXXXX1111");
 
+/** Decryption permits use the real clock. A slow start leaves the last block behind it, so mine one at the current time. */
+async function syncClock() {
+  const now = Math.floor(Date.now() / 1000);
+  if ((await networkHelpers.time.latest()) < now) await networkHelpers.time.increaseTo(now);
+}
+
 describe("FirstRupee", function () {
   let admin: any, a: any, b: any, c: any, buyer: any, arbiter: any, outsider: any;
   let guard: any, token: any, escrow: any, escrowAddress: string;
@@ -45,10 +51,12 @@ describe("FirstRupee", function () {
 
   async function locked(id: bigint, user: any = buyer) {
     const o = await escrow.getOrder(id);
+    await syncClock();
     return fhevm.helpers.decryptUint64({ euint64: o.locked, contractAddress: escrowAddress, userAddress: user.address });
   }
 
   async function balance(user: any) {
+    await syncClock();
     return fhevm.helpers.decryptUint64({
       euint64: await token.confidentialBalanceOf(user.address),
       contractAddress: await token.getAddress(),
@@ -59,6 +67,11 @@ describe("FirstRupee", function () {
   async function warn(seller: any, key: bigint) {
     const { id } = await order(seller, key);
     await payAndReport(seller, id);
+    await confirmAll(seller);
+  }
+
+  async function confirmAll(seller: any) {
+    for (const e of await guard.entriesOf(seller.address)) if (!e.confirmed && e.expiresAt > 0n) await (await guard.confirm(seller.address, e.id)).wait();
   }
 
   async function payAndReport(seller: any, id: bigint) {
@@ -105,6 +118,7 @@ describe("FirstRupee", function () {
     for (const seller of [a, b]) {
       const { id } = await order(seller, OTHER, HONEST);
       await payAndReport(seller, id);
+      await confirmAll(seller);
     }
     expect(await locked((await order(c, HONEST)).id)).to.equal(AMOUNT);
   });
@@ -113,6 +127,7 @@ describe("FirstRupee", function () {
     for (const seller of [a, b]) {
       const { id } = await order(seller, MULE, MULE, 0n);
       await payAndReport(seller, id);
+      await confirmAll(seller);
     }
     expect(await locked((await order(c, MULE)).id)).to.equal(AMOUNT);
   });
@@ -277,6 +292,7 @@ describe("FirstRupee", function () {
     const { id } = await order(a, MULE);
     await (await escrow.connect(a).release(id)).wait();
     await (await escrow.connect(a).report(id)).wait();
+    await confirmAll(a);
     await warn(b, MULE);
     expect(await locked((await order(c, MULE)).id)).to.equal(0n);
   });
@@ -308,6 +324,48 @@ describe("FirstRupee", function () {
   it("does not let a removed seller join again", async function () {
     await (await guard.removeReporter(c.address)).wait();
     await expect(guard.connect(c).join()).to.be.revertedWithCustomError(guard, "NotAllowed");
+  });
+
+  it("does not let two sellers block a payer until both warnings are reviewed", async function () {
+    for (const seller of [a, b]) await payAndReport(seller, (await order(seller, HONEST)).id);
+    expect(await locked((await order(c, HONEST)).id)).to.equal(AMOUNT);
+    await confirmAll(a);
+    expect(await locked((await order(c, HONEST)).id)).to.equal(AMOUNT);
+    await confirmAll(b);
+    expect(await locked((await order(c, HONEST)).id)).to.equal(0n);
+  });
+
+  it("lets only the admin confirm, once, and drops a warning nobody reviewed", async function () {
+    await payAndReport(a, (await order(a, MULE)).id);
+    const [entry] = await guard.entriesOf(a.address);
+    await expect(guard.connect(a).confirm(a.address, entry.id)).to.be.revertedWithCustomError(guard, "NotAdmin");
+    await networkHelpers.time.increase(15 * 24 * 60 * 60);
+    await expect(guard.confirm(a.address, entry.id)).to.be.revertedWithCustomError(guard, "UnknownEntry");
+    await payAndReport(a, (await order(a, MULE)).id);
+    expect(await guard.entryCount(a.address)).to.equal(1n); // the lapsed slot was reused
+    const [next] = await guard.entriesOf(a.address);
+    await (await guard.confirm(a.address, next.id)).wait();
+    await expect(guard.confirm(a.address, next.id)).to.be.revertedWithCustomError(guard, "UnknownEntry");
+  });
+
+  it("does not bring back a revoked warning by confirming it", async function () {
+    await payAndReport(a, (await order(a, MULE)).id);
+    const [entry] = await guard.entriesOf(a.address);
+    await (await guard.connect(a).revoke(a.address, entry.id)).wait();
+    await expect(guard.confirm(a.address, entry.id)).to.be.revertedWithCustomError(guard, "UnknownEntry");
+  });
+
+  it("limits each seller's checks per day, unless the admin sets another limit", async function () {
+    const now = await networkHelpers.time.latest();
+    await networkHelpers.time.increaseTo((Math.floor(now / 86400) + 1) * 86400 + 60);
+    for (let i = 0; i < 10; i++) await order(a, HONEST, HONEST, 1n);
+    await expect(order(a, HONEST, HONEST, 1n)).to.be.revertedWithCustomError(guard, "DailyLimit");
+    await order(b, HONEST, HONEST, 1n);
+    await expect(guard.connect(a).setCheckLimit(a.address, 99)).to.be.revertedWithCustomError(guard, "NotAdmin");
+    await (await guard.setCheckLimit(a.address, 11)).wait();
+    await order(a, HONEST, HONEST, 1n);
+    await networkHelpers.time.increase(86400);
+    await order(a, HONEST, HONEST, 1n);
   });
 
   it("builds the same fingerprint from either masked form", function () {

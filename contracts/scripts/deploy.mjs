@@ -42,6 +42,10 @@ for (const seller of sellers) {
   if (await readGuard("isReporter", [seller.account.address])) continue;
   await send(deployer, { ...guard, functionName: "addReporter", args: [seller.account.address] });
 }
+// The bot seller serves every visitor, so the per-seller daily check limit would stop the demo.
+if ((await readGuard("checkLimit", [sellers[2].account.address])) === 0n) {
+  await send(deployer, { ...guard, functionName: "setCheckLimit", args: [sellers[2].account.address, 1000n] });
+}
 console.log("contracts ready");
 
 // SELLER_C and the buyer pay for every demo run, so they get far more than the two warning sellers.
