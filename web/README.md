@@ -1,28 +1,41 @@
-# FirstRupee web demo
+# FirstRupee web app
+
+A wallet-connected dApp on BSC testnet. The visitor's browser encrypts with `@zama-fhe/sdk`, their wallet signs every transaction and read permit, and orders are read straight from chain.
 
 ```
-npm install
-npm run dev      # http://localhost:5173
+npm ci
+npm run dev       # http://localhost:5173 (isolation headers only; no CSP in development)
 npm run lint
-npm run build    # output in dist/
+npm run build     # type check and production build in dist/
+npm run preview   # http://localhost:4173 with the same headers as vercel.json
 ```
 
-Set `VITE_API_URL` to the backend URL (see `.env.example`). Unset, or with a backend that reports `ready: false`, the app runs a labelled Preview that sends nothing.
+`VITE_API_URL` points at the faucet and bot server (unset: the hosted one). For a local server:
 
-Vercel: set the project Root Directory to `web` and add `VITE_API_URL`. Set the backend's `WEB_ORIGIN` to the Vercel URL.
+```
+cd ../server && node --env-file=../contracts/.env src/service.mjs
+cd ../web && VITE_API_URL=http://localhost:8787 npm run build && VITE_API_URL=http://localhost:8787 npm run preview
+```
 
-"Try it yourself" lets one person play seller and buyer through `POST /api/orders`. In Preview mode the lock rule is imitated in the browser and labelled simulated. Use made-up names only.
+Two-person orders need no server. Without it a seller mints test cUSDC from their own wallet, and both sides need their own tBNB.
+
+After a redeploy, update `src/chain/contracts.ts` from `server/deployments/bscTestnet.json` and `server/abi/`.
+
+## Routes
+
+| Route | Screen |
+| --- | --- |
+| `/` | Setup checklist, try it alone against the bot, two-person invite and new order, your orders |
+| `/o/:id` | Order room; the role comes from the connected wallet |
+| `/how` | Who can decrypt what, honest limits, contracts |
 
 ## Third-party assets
 
 | Asset | License |
 | --- | --- |
-| Instrument Serif, IBM Plex Sans, IBM Plex Mono (via Fontsource) | SIL OFL 1.1 |
+| IBM Plex Sans and Mono (Fontsource) | SIL OFL 1.1 |
 | Lucide icons (`lucide-react`) | ISC |
-| React, Vite | MIT |
+| React, Vite, viem | MIT |
+| `@zama-fhe/sdk` | See the package's licence file; check before any commercial use |
 
-Backgrounds and favicon are original CSS and SVG.
-
-## Recorded run
-
-`src/recorded.json` holds real testnet runs captured from the backend. When there is no live server, the page offers to show one. Add a scenario only with its own recording.
+Favicon is original SVG.
