@@ -1,38 +1,51 @@
 # Roadmap
 
-Deadline: **15 January 2027, 23:59 UTC** (BNB Privacy Hackathon, Zama track).
+Deadline: **15 January 2027, 23:59 UTC**. We submit on 13 January.
 
-## Build gates
+## Gates
 
-| Date | Gate |
-| --- | --- |
-| 24 Dec | Rs 1 test across three banks or apps: is a payer ID or account number visible? |
-| 27 Dec | Encrypt, submit and decrypt on BSC testnet |
-| 30 Dec | `check` works on testnet within compute limits |
-| 4 Jan | Honest, reported and mismatch flows run on testnet |
-| 9 Jan | Feature freeze; a new user completes the flow |
-| 13 Jan | Submit |
-
-If the Rs 1 test shows no usable identifier on any route, the shared warning is dropped and the design is revisited.
+| Date | Gate | If it fails |
+| --- | --- | --- |
+| 26 Dec | Rs 1 test from one account to two or three banks: what name and digits show? | Use a labelled simulated bank screen |
+| 27 Dec | Testnet: encrypt, decrypt, `FHE.isIn`, one token transfer, a handle passed between contracts | Merge the guard into the escrow; replace `isIn` with a loop |
+| 30 Dec | Match and warning gating tested, compute measured | Lower the reporter cap |
+| 4 Jan | Clean, warned and mismatch orders run from the browser | Drop stretch work |
+| 6 Jan | Contracts frozen and verified | Fix before interface polish |
+| 9 Jan | Feature freeze; a stranger finishes the flow | Remove screens, keep tests |
+| 12 Jan | README, threat model, video, X thread | Shorten documents, not evidence |
+| 13 Jan | Submit | |
 
 ## Submission checklist
 
-- [ ] Testnet deployment and live demo
-- [ ] Documented code
+- [ ] Verified contracts on BSC testnet
+- [ ] Live web demo
+- [ ] Tests and CI
+- [ ] Threat model and measured compute
 - [ ] Three-minute video
 - [ ] X thread or article
-- [ ] Website
 
 ## Setup
 
-Node 26 or later, `@zama-fhe/sdk@alpha`, `@fhevm/solidity` 0.14.9, free BSC testnet gas. Testnet and synthetic data only.
+Node 22 or later, Hardhat 3 with `@fhevm/hardhat-plugin-v3`, `@fhevm/solidity` 0.14.9, `@zama-fhe/sdk` 3.10.0 for the web app, free test BNB. Keys stay in `.env`.
 
-## After the hackathon
+## Stretch, only if all gates pass
 
-Interview merchants and frozen sellers, try the Rs 1 check with a plain evidence file, and ask a bank officer, cyber-cell officer and advocates whether it helps. Stop if there is no real user by the end of June 2027.
+A judge path with no wallet setup, expiring reviewer access to amounts, and notes from one or two real sellers.
 
 ## Open questions
 
-- Can India-based teams receive the prize?
-- Will sellers ask for Rs 1, and will buyers send it?
-- Is sharing payer identifiers lawful under DPDP and FIU rules? Use synthetic data until an advocate answers.
+- Do different banks show one payer the same way?
+- Can India-based teams receive the prize? Ask developer@zama.org.
+- Is a shared warning list lawful under DPDP and FIU rules?
+
+## After the hackathon
+
+Talk to sellers who have been frozen, then a bank officer and advocates. Stop if there is no real user by the end of June 2027.
+
+## Progress on 24 December
+
+- [x] Contracts and 16 local mock tests
+- [x] Compute measured on the mock
+- [x] CI workflow written (not yet run)
+- [ ] Rs 1 bank test
+- [ ] Testnet round trip

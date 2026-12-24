@@ -1,0 +1,24 @@
+{
+  "name": "firstrupee-contracts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "hardhat build",
+    "test": "hardhat test"
+  },
+  "devDependencies": {
+    "@fhevm/hardhat-plugin-v3": "0.14.2",
+    "@fhevm/sdk": "0.14.10",
+    "@fhevm/solidity": "0.14.9",
+    "@nomicfoundation/hardhat-toolbox-mocha-ethers": "4.0.0",
+    "@types/chai": "5.2.3",
+    "@types/mocha": "10.0.10",
+    "@types/node": "26.6.12",
+    "chai": "6.3.0",
+    "ethers": "6.18.0",
+    "hardhat": "3.25.0",
+    "mocha": "12.0.3",
+    "typescript": "7.1.2",
+    "viem": "2.58.15"
+  }
+}

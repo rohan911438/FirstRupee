@@ -28,3 +28,13 @@ In the common "triangle" scam, a fraudster opens the order and tricks a victim i
 ## What we do not claim to solve
 
 No tool can prove money is clean, stop a lawful freeze or investigation, or catch a mule with an unreported account.
+
+## What the seller can actually see
+
+NPCI's [consolidated UPI circular](https://www.npci.org.in/uploads/UPI_Consolidated_Circular_f9c023a0ef.pdf) requires account numbers, mobile numbers and UPI IDs containing mobile numbers to be masked to the last four digits on user-facing screens. A seller may see only a name and four digits. Any check must work with that.
+
+We have not verified what each bank app shows in practice. That is the first test on the roadmap.
+
+## How big is it
+
+We found no reliable count of P2P sellers frozen because of a bad payer, in India or elsewhere. We do not quote one.

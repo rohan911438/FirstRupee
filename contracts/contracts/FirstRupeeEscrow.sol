@@ -1,0 +1,181 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.27;
+
+import {FHE, ebool, euint64, euint128, externalEuint64, externalEuint128} from "@fhevm/solidity/lib/FHE.sol";
+import {ZamaBscConfig} from "@fhevm/solidity/config/ZamaConfig.sol";
+import {IConfidentialToken} from "./interfaces/IConfidentialToken.sol";
+import {WarningGuard} from "./WarningGuard.sol";
+
+/// @notice P2P escrow that locks the order amount only if the payer matches and is not warned about.
+/// @dev No branch or revert depends on a secret, so blocked and clean orders run the same code.
+contract FirstRupeeEscrow is ZamaBscConfig {
+    enum State {
+        None,
+        Opened,
+        Accepted,
+        Funded,
+        Paid,
+        Disputed,
+        Released,
+        Refunded,
+        Cancelled
+    }
+
+    struct Order {
+        address seller;
+        address buyer;
+        State state;
+        uint64 deadline;
+        bool reported;
+        euint64 amount;
+        euint64 locked;
+        euint128 buyerKey;
+        euint128 reportable;
+    }
+
+    uint256 public constant PAY_WINDOW = 1 hours;
+
+    IConfidentialToken public immutable token;
+    WarningGuard public immutable guard;
+    address public immutable arbiter;
+    uint256 public orderCount;
+    mapping(uint256 => Order) private _orders;
+
+    event StateChanged(uint256 indexed id, State state);
+    event Reported(uint256 indexed id, address indexed seller);
+
+    error NotAllowed();
+    error WrongState();
+    error TooEarly();
+
+    constructor(IConfidentialToken token_, WarningGuard guard_, address arbiter_) {
+        token = token_;
+        guard = guard_;
+        arbiter = arbiter_;
+    }
+
+    function getOrder(uint256 id) external view returns (Order memory) {
+        return _orders[id];
+    }
+
+    function openOrder(address buyer, externalEuint64 encryptedAmount, bytes calldata proof) external returns (uint256 id) {
+        if (!guard.isReporter(msg.sender) || buyer == msg.sender || buyer == address(0)) revert NotAllowed();
+        euint64 amount = FHE.fromExternal(encryptedAmount, proof);
+        FHE.allowThis(amount);
+        FHE.allow(amount, msg.sender);
+        FHE.allow(amount, buyer);
+
+        id = ++orderCount;
+        Order storage order = _orders[id];
+        order.seller = msg.sender;
+        order.buyer = buyer;
+        order.amount = amount;
+        _move(id, State.Opened);
+    }
+
+    /// @notice Buyer commits the fingerprint of the account they will pay from, then sends Rs 1.
+    function accept(uint256 id, externalEuint128 encryptedKey, bytes calldata proof) external {
+        Order storage order = _orders[id];
+        if (msg.sender != order.buyer) revert NotAllowed();
+        if (order.state != State.Opened) revert WrongState();
+        order.buyerKey = FHE.fromExternal(encryptedKey, proof);
+        FHE.allowThis(order.buyerKey);
+        _move(id, State.Accepted);
+    }
+
+    /// @notice Seller enters what the bank alert showed. Locks the full amount or zero.
+    function fund(uint256 id, externalEuint128 encryptedSeen, bytes calldata proof) external {
+        Order storage order = _orders[id];
+        if (msg.sender != order.seller) revert NotAllowed();
+        if (order.state != State.Accepted) revert WrongState();
+        // State first: the token and guard calls below are external.
+        order.deadline = uint64(block.timestamp + PAY_WINDOW);
+        _move(id, State.Funded);
+
+        euint128 seen = FHE.fromExternal(encryptedSeen, proof);
+        ebool matched = FHE.eq(order.buyerKey, seen);
+        euint64 gated = FHE.select(matched, order.amount, FHE.asEuint64(0));
+
+        // Only a fingerprint that matched in this order can later be reported.
+        order.reportable = FHE.select(matched, seen, FHE.asEuint128(0));
+        FHE.allowThis(order.reportable);
+
+        FHE.allowTransient(seen, address(guard));
+        FHE.allowTransient(gated, address(guard));
+        euint64 allowed = guard.screen(order.seller, seen, gated);
+
+        FHE.allowTransient(allowed, address(token));
+        euint64 locked = token.confidentialTransferFrom(order.seller, address(this), allowed);
+        order.locked = locked;
+        FHE.allowThis(locked);
+        FHE.allow(locked, order.seller);
+        FHE.allow(locked, order.buyer);
+    }
+
+    function markPaid(uint256 id) external {
+        Order storage order = _orders[id];
+        if (msg.sender != order.buyer) revert NotAllowed();
+        if (order.state != State.Funded) revert WrongState();
+        _move(id, State.Paid);
+    }
+
+    function release(uint256 id) external {
+        Order storage order = _orders[id];
+        if (msg.sender != order.seller) revert NotAllowed();
+        if (order.state != State.Funded && order.state != State.Paid) revert WrongState();
+        _settle(id, order.buyer, State.Released);
+    }
+
+    function cancel(uint256 id) external {
+        Order storage order = _orders[id];
+        if (msg.sender != order.seller && msg.sender != order.buyer) revert NotAllowed();
+        if (order.state != State.Opened && order.state != State.Accepted) revert WrongState();
+        _move(id, State.Cancelled);
+    }
+
+    /// @notice Returns the tokens to the seller if the buyer never marked the order paid.
+    function expire(uint256 id) external {
+        Order storage order = _orders[id];
+        if (order.state != State.Funded) revert WrongState();
+        if (block.timestamp <= order.deadline) revert TooEarly();
+        _settle(id, order.seller, State.Refunded);
+    }
+
+    function dispute(uint256 id) external {
+        Order storage order = _orders[id];
+        if (msg.sender != order.seller && msg.sender != order.buyer) revert NotAllowed();
+        if (order.state != State.Paid) revert WrongState();
+        _move(id, State.Disputed);
+    }
+
+    function resolve(uint256 id, bool toBuyer) external {
+        Order storage order = _orders[id];
+        if (msg.sender != arbiter) revert NotAllowed();
+        if (order.state != State.Disputed) revert WrongState();
+        if (toBuyer) _settle(id, order.buyer, State.Released);
+        else _settle(id, order.seller, State.Refunded);
+    }
+
+    /// @notice Seller warns others about the payer of one of their own funded orders.
+    function report(uint256 id) external {
+        Order storage order = _orders[id];
+        if (msg.sender != order.seller) revert NotAllowed();
+        if (order.state < State.Funded || order.state == State.Cancelled || order.reported) revert WrongState();
+        order.reported = true;
+        FHE.allowTransient(order.reportable, address(guard));
+        guard.record(msg.sender, order.reportable);
+        emit Reported(id, msg.sender);
+    }
+
+    function _settle(uint256 id, address to, State state) private {
+        euint64 locked = _orders[id].locked;
+        _move(id, state);
+        FHE.allowTransient(locked, address(token));
+        token.confidentialTransfer(to, locked);
+    }
+
+    function _move(uint256 id, State state) private {
+        _orders[id].state = state;
+        emit StateChanged(id, state);
+    }
+}

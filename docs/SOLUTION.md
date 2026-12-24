@@ -1,40 +1,56 @@
 # Solution: FirstRupee (working name)
 
-**The buyer sends Rs 1 before the large payment, and sellers share encrypted warnings about payer accounts.**
+**Test stablecoin locks only if the bank-shown payer matches the buyer's commitment and is not warned about.**
+
+## The key: built from what the bank shows
+
+`fingerprint = hash(first 8 letters of the payer name | tail)`
+
+`tail` is the last four digits when the bank masks the identifier, or the full UPI ID when it is shown. The buyer computes it from their own account and commits it first. The seller computes it from the bank alert. Both are encrypted in the browser.
+
+We key on visible fields on purpose. If the buyer typed a full ID and the seller confirmed four digits, a liar could declare any clean number with the same ending.
 
 ## Flow
 
-1. The seller asks for Rs 1, quoting the order code, from the account the buyer will pay with.
-2. The seller sees the payer name and UPI ID in their bank app and matches the name to the order.
-3. The app encrypts the payer identifier and asks the contract about it.
-4. The seller gets one of three answers:
-   - **Stop: reported** (two or more other members reported it)
-   - **Caution: seen by other sellers**
-   - **No signal** (this is not clearance)
-5. After the main payment, the seller matches account, name, amount and real bank balance, releases only if all agree, and saves an evidence file.
+1. **Open.** An allowlisted seller opens an order: buyer wallet and encrypted amount.
+2. **Accept.** The buyer commits the encrypted fingerprint, then sends Rs 1.
+3. **Fund.** The seller enters the fingerprint from the bank alert. The contract checks the match and the warnings, then pulls the full amount or zero into escrow.
+4. **Confirm.** The buyer decrypts the locked amount. Only if it equals the agreed amount are they shown where to pay.
+5. **Release.** The buyer marks paid. The seller matches name, amount and real bank balance, then releases.
+6. **Exceptions.** Unpaid orders expire back to the seller. Disputes go to a named arbiter.
+7. **Report.** If it goes wrong later, the seller reports that order. Two other sellers' reports block the payer.
 
-The Rs 1 counts toward the order total.
+Step 4 matters: a confidential transfer with too little balance moves zero without failing.
 
-## Why it serves the problem
+## What the contract can and cannot prove
 
-| Need | What the design does |
+| It can show | It cannot show |
 | --- | --- |
-| Know the payer before real money moves | Rs 1 proves control of the paying account |
-| Warn other sellers without exposing anyone | Encrypted comparison; stored identifiers cannot be decrypted by anyone |
-| Show what you did if frozen | Evidence file with a tamper-evident hash |
-| Cooperate with lawful requests | An officer's query is approved by 2 of 3 keyholders and logged |
-| Avoid becoming a custodian | Holds no rupees, tokens or identity records |
+| The buyer's fingerprint equals the one the seller entered | That the seller read a real alert, or that rupees moved |
+| Fewer than two other sellers have warned about it | That the payer is honest |
+| The escrow locked the agreed amount or zero | That the large payment comes from the same account as the Rs 1 |
 
-A single seller benefits from the Rs 1 check and evidence file. The shared warning needs a group of sellers.
+## Demo (3 minutes)
 
-## Why Zama FHE
+| Time | Screen |
+| --- | --- |
+| 0:00 | The problem: the seller learns who paid only after the money arrives |
+| 0:20 | A masked bank alert, labelled simulated |
+| 0:40 | Clean order: Rs 1, funded, release |
+| 1:20 | Warned payer, side by side with the clean order: 500.00 locked against 0.00 |
+| 1:55 | Buyer declares one account and pays from another: 0.00 |
+| 2:20 | What the chain saw, and who can decrypt what |
+| 2:40 | Tests and limits |
 
-UPI IDs are guessable, so a hashed list on a public chain can be brute-forced. FHE lets competing sellers compare entries that no person can read. It is needed only for the shared list: the Rs 1 check and evidence file are ordinary software. A trusted server could also keep the list; FHE matters when no member should be the list keeper.
+We will only claim the two transactions look alike after comparing the real testnet ones.
 
 ## Honest limits
 
-- A buyer can pass with one account and pay from another. This is caught only after the money arrives.
-- A mule paying from their own unreported account passes.
-- A buyer may refuse to send Rs 1.
-- Inside Binance P2P this is a tool beside the order. It cannot block anything, and no partner has agreed to it.
-- "No signal" never means the money is clean.
+- A buyer can pass with one account and pay the large sum from another.
+- A mule on an unreported account passes.
+- Two colluding sellers with cooperative buyer accounts can frame someone.
+- An order can be expired after one hour unless the buyer has marked it paid, so the app must have the buyer mark it paid before sending rupees.
+- Two people can share a fingerprint. A false match locks nothing; the app says "do not proceed", never "fraudster".
+- Banks may show different names for one payer, in which case warnings from different sellers never meet. Untested.
+- It does not stop a freeze or an investigation, and "funded" never means the money is clean.
+- A shared list of payer fingerprints is likely personal data under India's DPDP Act, and holding tokens in escrow can bring virtual asset rules into play. This is a demo until an advocate says otherwise.

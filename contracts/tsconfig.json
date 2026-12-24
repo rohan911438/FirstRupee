@@ -1,0 +1,3 @@
+{
+  "compilerOptions": { "target": "es2022", "module": "node20", "strict": true, "esModuleInterop": true, "skipLibCheck": true }
+}

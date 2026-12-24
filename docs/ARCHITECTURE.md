@@ -1,52 +1,59 @@
-# Product design
+# Architecture
 
-Status: design only. Nothing has been compiled, deployed or tested.
+Status: contracts written and tested on the local mock. Nothing is deployed.
+
+## Measured so far
+
+Worst case `fund` (four other sellers, ten warnings each) on the local mock: about 2.25M HCU of 20M, depth 1.08M of 5M, 2.65M gas. This uses the mock token; the real testnet token still has to be measured.
 
 ## Parts
 
 | Part | Role |
 | --- | --- |
-| Web app | Normalises and encrypts the identifier in the browser, shows the answer, builds the evidence file |
-| Contract on BSC testnet (Zama FHEVM) | Stores encrypted checks and reports, answers queries, logs approvals |
-| Members | Vouched sellers who check and report |
-| Keyholders (3) and legal desk | Review and approve lawful or complaint queries |
+| `FirstRupeeEscrow` | Orders, encrypted match, holding and releasing tokens |
+| `WarningGuard` | Encrypted warnings; returns the amount or encrypted zero; only the escrow may call it |
+| Web app | Builds and encrypts the fingerprint in the browser; seller, buyer and observer views |
+| Token | Zama's confidential test USDC (ERC-7984) on BSC testnet; a mock in local tests |
+| Arbiter | Named address that settles disputes |
 
-No backend holds money or a readable list.
+There is no backend holding money or a readable list.
 
-## Contract
+## Order states
 
-```
-constructor(members[], keyholders[3], legalDesk)
-vouch(candidate)                                      // needs 2 members
-check(bucket, euint128 encId, proof)                  // returns seen, reported; records a check
-report(bucket, encId, proof, evidenceHash)            // retract(entryId) by its author
-anchor(saltedFileHash)
-requestQuery(caseHash, bucket, encId, proof)          // legal desk
-approveQuery(queryId)                                 // 2 of 3 keyholders
-runQuery(queryId)                                     // legal desk gets per-entry match bits
-```
-
-The identifier is hashed with a salt shared off chain by members. The bucket is 8 bits of that hash and the encrypted value is the first 128 bits.
-
-Rules: up to 12 live reports and 12 live checks per bucket; a caller's own entries are ignored; checks expire after 24 hours and reports after 90 days; daily caps per member; any error shows "not checked".
+`Opened -> Accepted -> Funded -> Paid -> Released`, with `Cancelled`, `Expired`, `Disputed` and `Refunded` as exits.
 
 ## Who can decrypt
 
 | Value | Who |
 | --- | --- |
-| Stored identifiers | Nobody |
-| `seen` and `reported` for a check | The calling seller |
-| A lawful or complaint query | Keyholders and legal desk |
-| Match results of an approved query | Legal desk |
+| Fingerprints and warning entries | No member wallet; only the contracts compute on them |
+| Order amount and locked amount | That seller and buyer |
+| Verdict | Never published; the two parties infer it from the locked amount |
+| Public | Wallets, who trades with whom, timing, order state, who reported when |
 
-Public: member addresses, buckets, timing, approvals and hashes.
+## Rules
+
+- No `require` or branch on a secret. No public decryption. No separate "blocked" event.
+- A report stores the fingerprint only if it matched in that order, so a seller cannot type in a rival's buyer.
+- A seller's own warnings are ignored; each other seller counts once; two are needed.
+- Warnings expire after 90 days, each seller has a cap, and entries can be revoked.
+- The guard is not open: an open guard could be queried with amount 1 to test guessed identities.
+
+## Threats
+
+| Attack | Defence | Left over |
+| --- | --- | --- |
+| Guess identities through the guard | Only the escrow calls it; checks happen inside orders | A colluding seller and buyer can still probe, one order at a time |
+| False report | Match required, two distinct sellers, expiry, revocation | Two colluders can frame |
+| Seller types a different identity | A mismatch locks zero of the seller's own tokens | The seller can still report only matched orders |
+| Buyer pays against empty escrow | Buyer decrypts the locked amount first | A buyer who skips the check |
+| Stuck funds | Expiry, arbiter | The arbiter is trusted |
 
 ## Main tests
 
-- No identifier in clear in calldata or logs.
-- Nobody can decrypt stored entries.
-- One member twice counts once; own entries ignored.
-- Thresholds, expiry and caps hold.
-- Flagged and unflagged checks look the same on chain.
-- A query without two approvals fails.
-- A relayer failure never reads as safe.
+- Clean order locks the full amount and releases to the buyer.
+- Mismatch and two-warning orders lock zero; one warning does not block.
+- A seller's own report is ignored.
+- Outsiders cannot decrypt amounts.
+- Only the escrow can call the guard.
+- No double release; expiry refunds the seller.

@@ -1,20 +1,40 @@
 # Binance-Hack: FirstRupee
 
-Entry for the [BNB Privacy Hackathon](https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon), Zama track.
+Entry for the [BNB Privacy Hackathon](https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon), Zama track "Confidential Onchain Finance".
 
-**Problem:** an honest P2P seller learns who really paid only after the money is in their bank account, where one bad credit can get it frozen.
+**A confidential P2P escrow: test stablecoin locks only if the payer the seller's bank shows matches the buyer's commitment and has not been warned about by two other sellers.**
 
-**Solution:** the buyer sends Rs 1 before the large payment, and sellers share encrypted warnings about payer accounts. The seller also keeps a record of what they checked.
+## The idea in one minute
 
-> **Status:** design stage. No code has been built or tested yet. "FirstRupee" is a working name. Not affiliated with Binance, and not legal advice.
+An honest P2P seller learns who really paid only after rupees are in their bank account. So before the large payment:
+
+1. The seller opens an order for a hidden amount.
+2. The buyer commits an encrypted fingerprint of their paying account and sends Rs 1.
+3. The seller enters, encrypted, what the bank alert shows.
+4. The contract compares the two, checks a shared encrypted warning list, and locks the full amount or zero.
+5. The buyer confirms the lock, pays, and the seller releases.
+
+Nobody in the app can read the warning list. A blocked order and a clean order run the same code.
 
 ## Docs
 
-- [Problem](docs/PROBLEM.md)
-- [Solution](docs/SOLUTION.md)
-- [Product design](docs/ARCHITECTURE.md)
-- [Roadmap](docs/ROADMAP.md)
+- [Problem](docs/PROBLEM.md): who gets hurt and how
+- [Why this, and why Zama](docs/WHY.md)
+- [Solution](docs/SOLUTION.md): flow, demo and limits
+- [Architecture](docs/ARCHITECTURE.md): contracts, encrypted data, threats
+- [Roadmap](docs/ROADMAP.md): dated gates and submission checklist
+- [Build prompts](prompts/README.md)
 
-## Limits
+## Run the tests
 
-It does not prove money is clean, stop a freeze or investigation, or catch a mule with an unreported account.
+```
+cd contracts
+npm ci
+npm test
+```
+
+Needs Node 22 or later.
+
+## Status
+
+The two contracts are written and 16 tests pass on Zama's local mock. **Nothing is deployed, and nothing has run on BSC testnet.** There is no web app yet. Testnet, mock tokens and synthetic data only. "FirstRupee" is a working name. Not affiliated with Binance. Not legal advice.
