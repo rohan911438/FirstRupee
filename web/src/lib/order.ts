@@ -4,7 +4,7 @@ import { escrow, publicClient } from "../chain/client";
 import { escrowAbi } from "../chain/contracts";
 import { same, sleep, ZERO_HANDLE } from "./format";
 
-export const State = { None: 0, Opened: 1, Accepted: 2, Funded: 3, Paid: 4, Disputed: 5, Released: 6, Refunded: 7, Cancelled: 8 } as const;
+export const State = { None: 0, Opened: 1, Accepted: 2, Funded: 3, Paid: 4, Disputed: 5, Released: 6, Refunded: 7, Cancelled: 8, Checked: 9 } as const;
 export const STATE_NAMES = Object.keys(State);
 
 export interface Order {
@@ -18,7 +18,12 @@ export interface Order {
   locked: Hex;
   buyerKey: Hex;
   reportable: Hex;
+  /** What the escrow still holds. After a check, zero means the tokens reached the buyer. */
+  held: Hex;
+  checks: number;
 }
+
+export const MAX_CHECKS = 2;
 
 export const readOrder = (id: bigint) => publicClient.readContract({ ...escrow, functionName: "getOrder", args: [id] }) as Promise<Order>;
 

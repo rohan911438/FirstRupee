@@ -12,13 +12,13 @@ const PROOF = /^0x[0-9a-fA-F]{2,16000}$/;
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 
 // Which bot wallet acts, from which order states, and whether it submits an encrypted input.
-// States: 1 Opened, 2 Accepted, 3 Funded, 4 Paid, 5 Disputed.
+// States: 1 Opened, 2 Accepted, 3 Funded, 4 Paid, 5 Disputed, 9 Checked.
 const ACTIONS = {
   accept: { bot: "buyer", states: [1], input: true },
   fund: { bot: "seller", states: [2], input: true },
   markPaid: { bot: "buyer", states: [3] },
-  concede: { bot: "buyer", states: [3, 4, 5] },
-  release: { bot: "seller", states: [3, 4, 5] },
+  concede: { bot: "buyer", states: [3, 4, 5, 9] },
+  release: { bot: "seller", states: [3, 4], input: true },
   cancel: { bot: "seller", states: [1, 2] },
 };
 

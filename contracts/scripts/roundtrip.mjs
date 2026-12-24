@@ -52,6 +52,16 @@ function expect(label, actual, wanted) {
   if (actual !== wanted) throw new Error(`${label}: wrong amount`);
 }
 
+/** The seller submits who sent the full payment, then the buyer decrypts what the escrow still holds. */
+async function check(label, id, payer, wanted) {
+  const input = await encrypt(c, "euint128", payer);
+  await step(c, "release", [id, input.encryptedValues[0], input.inputProof]);
+  const { held } = await publicClient.readContract({ ...escrow, functionName: "getOrder", args: [id] });
+  const clear = await sdks.get(buyer).decryption.decryptValues([{ encryptedValue: held, contractAddress: escrow.address }]);
+  console.log(label, "held", String(clear[held]), "expected", String(wanted));
+  if (clear[held] !== wanted) throw new Error(`${label}: wrong amount held`);
+}
+
 const AMOUNT = 500_000_000n;
 const STAKE = 10_000_000n;
 /** Gives BOT_SELLER and the buyer just enough gas and tokens for one order, using very little test BNB. */
@@ -83,7 +93,12 @@ const mule = BigInt(bytesToHex(randomBytes(16)));
 
 const clean = await order(c, honest, AMOUNT);
 expect("clean", clean.locked, AMOUNT);
-await step(c, "release", [clean.id]);
+await check("clean release", clean.id, honest, 0n);
+if (!cleanOnly) {
+  const switched = await order(c, honest, AMOUNT);
+  await check("switched payer", switched.id, BigInt(bytesToHex(randomBytes(16))), AMOUNT);
+  await step(buyer, "concede", [switched.id]);
+}
 if (cleanOnly) {
   for (const t of timings) console.log(t.functionName.padEnd(10), `${t.ms}ms`, `gas ${t.gas}`, t.hash);
   for (const sdk of sdks.values()) sdk.terminate();

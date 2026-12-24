@@ -88,7 +88,8 @@ test("lets only the human counterparty drive the bot", async () => {
   assert.equal((await post(base, "/api/bot/7/accept", { auth: auth(STRANGER), ...input })).status, 403);
   // Order 8 has the bot as seller, so the bot buyer has no part in it.
   assert.equal((await post(base, "/api/bot/8/accept", { auth: auth(), ...input })).status, 403);
-  assert.equal((await post(base, "/api/bot/99/release", { auth: auth() })).status, 403);
+  assert.equal((await post(base, "/api/bot/99/release", { auth: auth() })).status, 400);
+  assert.equal((await post(base, "/api/bot/99/release", { auth: auth(), ...input })).status, 403);
   assert.equal((await post(base, "/api/bot/7/markPaid", { auth: auth() })).status, 409);
   assert.equal(sent.length, 0);
   assert.equal((await post(base, "/api/bot/7/accept", { auth: auth(), ...input })).status, 200);

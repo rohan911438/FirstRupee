@@ -19,6 +19,7 @@ const REVERTS: Record<string, string> = {
   WrongState: "This order has already moved on. Reload to see where it is.",
   TooLate: "The one-hour payment window has closed.",
   TooEarly: "The payment window is still open.",
+  NoChecksLeft: "This order has used both payer checks. Release anyway, or raise a dispute.",
   EntryLimit: "This wallet already has ten live warnings.",
   DailyLimit: "This wallet has used its 10 payer checks for today. Try again after midnight UTC.",
 };

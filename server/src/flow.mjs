@@ -90,6 +90,12 @@ export function createFlow(env) {
     await env.send(seller, "report", [orderId]);
   }
 
+  /** Seller enters who sent the full payment. The contract releases to the same payer, and holds otherwise. */
+  async function check(orderId, payer) {
+    const key = await env.encrypt("BOT_SELLER", "euint128", payer);
+    return { txHash: (await env.send("BOT_SELLER", "release", [orderId, key.handle, key.proof])).hash, ciphertext: key.handle };
+  }
+
   async function runScenario(name, onStep) {
     const { orderId, fundTx, locked, step } = await placeOrder("BOT_SELLER", SCENARIOS[name], AMOUNT, onStep);
     try {
@@ -99,7 +105,7 @@ export function createFlow(env) {
 
       if (name === "clean") {
         await step("paid", async () => ({ txHash: (await env.send("BUYER", "markPaid", [orderId])).hash }));
-        await step("release", async () => ({ txHash: (await env.send("BOT_SELLER", "release", [orderId])).hash }));
+        await step("release", () => check(orderId, SCENARIOS[name].seen));
       }
     } catch (error) {
       await giveBack(orderId);
@@ -159,7 +165,7 @@ export function createFlow(env) {
     begin,
     fund,
     paid: act("BUYER", "markPaid", "paid"),
-    release: act("BOT_SELLER", "release", "release"),
+    release: (orderId, payer, onStep) => tracked(onStep, "release", () => check(orderId, payer)),
     report: act("BOT_SELLER", "report", "report"),
     giveBack,
   };

@@ -55,6 +55,18 @@ describe("FirstRupee", function () {
     return fhevm.helpers.decryptUint64({ euint64: o.locked, contractAddress: escrowAddress, userAddress: user.address });
   }
 
+  /** Seller submits who sent the full payment. */
+  async function release(seller: any, id: bigint, payer: bigint) {
+    const input = await enc128(payer, seller);
+    return (await escrow.connect(seller).release(id, input.externalEuint128, input.inputProof)).wait();
+  }
+
+  async function held(id: bigint, user: any = buyer) {
+    const o = await escrow.getOrder(id);
+    await syncClock();
+    return fhevm.helpers.decryptUint64({ euint64: o.held, contractAddress: escrowAddress, userAddress: user.address });
+  }
+
   async function balance(user: any) {
     await syncClock();
     return fhevm.helpers.decryptUint64({
@@ -83,7 +95,8 @@ describe("FirstRupee", function () {
     const { id } = await order(a, HONEST);
     expect(await locked(id)).to.equal(AMOUNT);
     await (await escrow.connect(buyer).markPaid(id)).wait();
-    await (await escrow.connect(a).release(id)).wait();
+    await release(a, id, HONEST);
+    expect(await held(id)).to.equal(0n);
     expect(await balance(buyer)).to.equal(AMOUNT);
     expect(await balance(a)).to.equal(9n * AMOUNT);
   });
@@ -164,7 +177,7 @@ describe("FirstRupee", function () {
       await (await escrow.connect(a).dispute(id)).wait();
     }
     await (await escrow.connect(buyer).concede(first)).wait();
-    await (await escrow.connect(a).release(second)).wait();
+    await (await escrow.connect(a).releaseAnyway(second)).wait();
     expect(await balance(buyer)).to.equal(AMOUNT);
     expect(await balance(a)).to.equal(9n * AMOUNT);
   });
@@ -209,10 +222,94 @@ describe("FirstRupee", function () {
     await expect(guard.record(a.address, handle)).to.be.revertedWithCustomError(guard, "NotConsumer");
   });
 
-  it("cannot release twice", async function () {
+  it("never pays the same order twice", async function () {
     const { id } = await order(a, HONEST);
-    await (await escrow.connect(a).release(id)).wait();
-    await expect(escrow.connect(a).release(id)).to.be.revertedWithCustomError(escrow, "WrongState");
+    await release(a, id, HONEST);
+    await release(a, id, HONEST);
+    await (await escrow.connect(a).releaseAnyway(id)).wait();
+    expect(await balance(buyer)).to.equal(AMOUNT);
+    await expect(release(a, id, HONEST)).to.be.revertedWithCustomError(escrow, "WrongState");
+    await expect(escrow.connect(a).releaseAnyway(id)).to.be.revertedWithCustomError(escrow, "WrongState");
+
+    const second = (await order(a, HONEST)).id;
+    await release(a, second, HONEST);
+    await (await escrow.connect(buyer).concede(second)).wait();
+    expect(await balance(buyer)).to.equal(2n * AMOUNT);
+    expect(await balance(a)).to.equal(8n * AMOUNT);
+  });
+
+  it("holds the tokens when someone else sent the full payment", async function () {
+    const { id } = await order(a, HONEST);
+    await (await escrow.connect(buyer).markPaid(id)).wait();
+    await release(a, id, OTHER);
+    expect(await held(id)).to.equal(AMOUNT);
+    expect(await held(id, a)).to.equal(AMOUNT);
+    expect(await balance(buyer)).to.equal(0n);
+    expect(await balance(a)).to.equal(9n * AMOUNT); // not refunded either
+    await (await escrow.connect(buyer).concede(id)).wait();
+    expect(await balance(a)).to.equal(10n * AMOUNT);
+  });
+
+  it("shows the chain the same thing whether the tokens moved or were held", async function () {
+    const shape = (r: any) => r.logs.map((l: any) => `${l.address}:${l.topics[0]}`);
+    // A wallet's first token transfer logs differently from later ones, so compare the outcomes for a new buyer and for a returning one.
+    const compare = async () => {
+      const id = (await order(a, HONEST)).id;
+      const before = await networkHelpers.takeSnapshot();
+      const moved = await release(a, id, HONEST);
+      const movedState = (await escrow.getOrder(id)).state;
+      await before.restore();
+      const kept = await release(a, id, OTHER);
+      expect(shape(kept)).to.deep.equal(shape(moved));
+      expect((await escrow.getOrder(id)).state).to.equal(movedState);
+      return { id, receipt: kept };
+    };
+    await compare();
+    await release(a, (await order(a, HONEST)).id, HONEST);
+    const { id: other, receipt: first } = await compare();
+    expect(await held(other)).to.equal(AMOUNT);
+    let denied = false;
+    await held(other, outsider).catch(() => (denied = true));
+    expect(denied).to.equal(true);
+    const hcu = await fhevm.computeTransactionHCU(first.hash);
+    console.log("      release: gas", first.gasUsed.toString(), "HCU", hcu.globalHCU, "depth", hcu.maxHCUDepth);
+    expect(hcu.globalHCU).to.be.lessThan(20_000_000);
+    expect(hcu.maxHCUDepth).to.be.lessThan(5_000_000);
+  });
+
+  it("allows one retry for a typing mistake, then no more", async function () {
+    const typo = (await order(a, HONEST)).id;
+    await release(a, typo, OTHER);
+    await release(a, typo, HONEST);
+    expect(await balance(buyer)).to.equal(AMOUNT);
+    const wrong = (await order(a, HONEST)).id;
+    await release(a, wrong, OTHER);
+    await release(a, wrong, MULE);
+    await expect(release(a, wrong, HONEST)).to.be.revertedWithCustomError(escrow, "NoChecksLeft");
+    expect(await held(wrong)).to.equal(AMOUNT);
+  });
+
+  it("does not let a seller skip the check, or anyone else run it", async function () {
+    const { id } = await order(a, HONEST);
+    await expect(escrow.connect(a).releaseAnyway(id)).to.be.revertedWithCustomError(escrow, "WrongState");
+    await expect(release(buyer, id, HONEST)).to.be.revertedWithCustomError(escrow, "NotAllowed");
+    await release(a, id, OTHER);
+    await expect(escrow.connect(buyer).releaseAnyway(id)).to.be.revertedWithCustomError(escrow, "NotAllowed");
+    await expect(escrow.expire(id)).to.be.revertedWithCustomError(escrow, "WrongState");
+    await (await escrow.connect(a).releaseAnyway(id)).wait();
+    expect(await balance(buyer)).to.equal(AMOUNT);
+  });
+
+  it("lets the arbiter settle held tokens either way, and stops the check during a dispute", async function () {
+    for (const [toBuyer, paid, kept] of [[true, AMOUNT, 9n * AMOUNT], [false, AMOUNT, 9n * AMOUNT]] as const) {
+      const { id } = await order(a, HONEST);
+      await release(a, id, OTHER);
+      await (await escrow.connect(buyer).dispute(id)).wait();
+      await expect(release(a, id, HONEST)).to.be.revertedWithCustomError(escrow, "WrongState");
+      await (await escrow.connect(arbiter).resolve(id, toBuyer)).wait();
+      expect(await balance(buyer)).to.equal(paid);
+      expect(await balance(a)).to.equal(kept);
+    }
   });
 
   it("refunds the seller only after the pay window", async function () {
@@ -266,12 +363,13 @@ describe("FirstRupee", function () {
     const one = (await order(a, HONEST)).id;
     const two = (await order(a, HONEST)).id;
     const three = (await order(a, HONEST)).id;
-    await (await escrow.connect(a).release(one)).wait();
+    await release(a, one, HONEST);
+    await (await escrow.connect(a).releaseAnyway(one)).wait();
     await (await escrow.connect(buyer).concede(two)).wait();
     await networkHelpers.time.increase(3601);
     await (await escrow.expire(three)).wait();
     for (const id of [one, two, three]) {
-      await expect(escrow.connect(a).release(id)).to.be.revertedWithCustomError(escrow, "WrongState");
+      await expect(release(a, id, HONEST)).to.be.revertedWithCustomError(escrow, "WrongState");
       await expect(escrow.connect(buyer).concede(id)).to.be.revertedWithCustomError(escrow, "WrongState");
     }
     expect((await balance(a)) + (await balance(buyer))).to.equal(10n * AMOUNT);
@@ -290,7 +388,7 @@ describe("FirstRupee", function () {
 
   it("lets a seller report after releasing an order the buyer never marked paid", async function () {
     const { id } = await order(a, MULE);
-    await (await escrow.connect(a).release(id)).wait();
+    await release(a, id, MULE);
     await (await escrow.connect(a).report(id)).wait();
     await confirmAll(a);
     await warn(b, MULE);

@@ -52,7 +52,7 @@ Run through the web app, with wallets injected by an automated browser test (not
 
 The clean and warned orders used the same gas and log count at funding. This is one measurement of each, and later steps are public and differ. All steps are in [Testnet evidence](docs/TESTNET.md).
 
-Contracts: [escrow](https://testnet.bscscan.com/address/0x42aae5f96bf7683ca13a3c050ff08fd4e81895b3), [warning guard](https://testnet.bscscan.com/address/0xf41452d4d305ff94ef071a0b7dc5de4909791a52). The source is not yet verified on the explorer.
+Contracts: [escrow](https://testnet.bscscan.com/address/0x42aae5f96bf7683ca13a3c050ff08fd4e81895b3), [warning guard](https://testnet.bscscan.com/address/0xf41452d4d305ff94ef071a0b7dc5de4909791a52). Source verified on Sourcify, exact match: [escrow](https://sourcify.dev/server/repo-ui/97/0x42aae5f96bf7683ca13a3c050ff08fd4e81895b3), [guard](https://sourcify.dev/server/repo-ui/97/0xf41452d4d305ff94ef071a0b7dc5de4909791a52).
 
 The two warnings on the demo payer come from two seller wallets run by this project. On this testnet deployment any wallet may join and sell, so judges can try it; only admitted sellers' warnings count.
 
@@ -71,7 +71,7 @@ Full list in [Solution](docs/SOLUTION.md). A real launch also needs legal advice
 | Folder | What is in it |
 | --- | --- |
 | `contracts/` | `FirstRupeeEscrow`, `WarningGuard`, tests and testnet scripts |
-| `server/` | Test funds and the counterparty bot; it never sees a value ([notes](server/README.md)) |
+| `server/` | Test funds and the counterparty bot; it never receives a payer's name ([notes](server/README.md)) |
 | `web/` | React app: wallet, in-browser encryption and decryption, order room ([notes](web/README.md)) |
 | `docs/` | [Problem](docs/PROBLEM.md), [Why](docs/WHY.md), [Solution](docs/SOLUTION.md), [Architecture](docs/ARCHITECTURE.md), [Testnet](docs/TESTNET.md), [Roadmap](docs/ROADMAP.md), [Submission](docs/SUBMISSION.md) |
 
@@ -115,4 +115,4 @@ Worst case (a full warning list), measured on the local mock. On testnet with tw
 | Who can decrypt | Table above and in [Architecture](docs/ARCHITECTURE.md) | |
 | Works end to end | Solo and two-wallet orders through the web app on BSC testnet | A manual run with MetaMask |
 | UX | Own wallet, one action per step, what you see beside what the chain sees | User test |
-| Mainnet readiness | Internal audit (not independent), tests, threat table, known limits | Verified contracts, independent audit |
+| Mainnet readiness | Internal audit (not independent), tests, threat table, known limits, [verified source](#proven-on-bsc-testnet) | Independent audit |

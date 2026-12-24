@@ -65,7 +65,7 @@ describe("Backend demo flow", function () {
     expect((await flow.fund(orderId, PAYERS.asha, onStep)).locked).to.equal(AMOUNT);
     await flow.paid(orderId, onStep);
     await flow.report(orderId, onStep);
-    await flow.release(orderId, onStep);
+    await flow.release(orderId, PAYERS.asha, onStep);
     expect(steps).to.deep.equal(["open", "accept", "fund", "confirm", "paid", "report", "release"]);
   });
 
