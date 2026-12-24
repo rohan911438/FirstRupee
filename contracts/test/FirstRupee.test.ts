@@ -236,6 +236,33 @@ describe("FirstRupee", function () {
     expect(await locked((await order(c, 1009n)).id)).to.equal(0n);
   });
 
+  // Gas equality of clean and warned orders cannot be tested here: the local mock stores plaintexts on chain,
+  // so its gas depends on the values. scripts/roundtrip.mjs compares the two on testnet instead.
+
+  it("documents a known limit: one seller with a second wallet can probe an identity", async function () {
+    await warn(a, MULE);
+    await warn(b, MULE);
+    // `buyer` stands for the seller's own second wallet. A locked zero reveals "two or more others warned".
+    expect(await locked((await order(c, MULE, MULE, 1n)).id)).to.equal(0n);
+    expect(await locked((await order(c, OTHER, OTHER, 1n)).id)).to.equal(1n);
+  });
+
+  it("never creates or loses tokens across release, refund and concede", async function () {
+    const one = (await order(a, HONEST)).id;
+    const two = (await order(a, HONEST)).id;
+    const three = (await order(a, HONEST)).id;
+    await (await escrow.connect(a).release(one)).wait();
+    await (await escrow.connect(buyer).concede(two)).wait();
+    await networkHelpers.time.increase(3601);
+    await (await escrow.expire(three)).wait();
+    for (const id of [one, two, three]) {
+      await expect(escrow.connect(a).release(id)).to.be.revertedWithCustomError(escrow, "WrongState");
+      await expect(escrow.connect(buyer).concede(id)).to.be.revertedWithCustomError(escrow, "WrongState");
+    }
+    expect((await balance(a)) + (await balance(buyer))).to.equal(10n * AMOUNT);
+    expect(await balance(buyer)).to.equal(AMOUNT);
+  });
+
   it("builds the same fingerprint from either masked form", function () {
     expect(fingerprint("ASHA VERMA", "xxxxxx3210")).to.equal(HONEST);
     expect(fingerprint("Asha Verma", "XXXXXX3211")).to.not.equal(HONEST);

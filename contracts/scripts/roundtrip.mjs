@@ -42,7 +42,7 @@ async function order(seller, key, amount) {
   const funded = await step(seller, "fund", [id, bank.encryptedValues[0], bank.inputProof]);
   const { locked } = await publicClient.readContract({ ...escrow, functionName: "getOrder", args: [id] });
   const clear = await sdks.get(buyer).decryption.decryptValues([{ encryptedValue: locked, contractAddress: escrow.address }]);
-  return { id, hash: funded.hash, locked: clear[locked] };
+  return { id, hash: funded.hash, gas: funded.receipt.gasUsed, locked: clear[locked] };
 }
 
 function expect(label, actual, wanted) {
@@ -67,6 +67,11 @@ for (const seller of [a, b]) {
 }
 const warned = await order(c, mule, AMOUNT);
 expect("warned", warned.locked, 0n);
+
+// The verdict must not be readable from gas. The first order of a run can differ for storage reasons.
+const gap = clean.gas > warned.gas ? clean.gas - warned.gas : warned.gas - clean.gas;
+console.log("fund gas: clean", String(clean.gas), "warned", String(warned.gas), "gap", String(gap));
+if (gap > 5_000n) console.log("WARNING: check whether this gas gap follows the verdict before claiming the two look alike");
 
 for (const t of timings) console.log(t.functionName.padEnd(10), `${t.ms}ms`, `gas ${t.gas}`, t.hash);
 console.log("compare on https://testnet.bscscan.com", { clean: clean.hash, warned: warned.hash });

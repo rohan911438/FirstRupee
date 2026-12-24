@@ -50,6 +50,10 @@ There is no backend holding money or a readable list.
 | Buyer pays against empty escrow | Buyer decrypts the locked amount first | A buyer who skips the check |
 | Stuck funds | Expiry, concede, release, arbiter | A false "paid" waits for the arbiter, who is trusted |
 
+## Not yet verified: gas
+
+Blocked and clean orders run the same code and emit the same events. On the local mock they differ by about 40,000 gas, because the mock stores plaintext values on chain. The real executor stores only handles, but equal gas on testnet has not been measured. Do not claim the two look alike until it has.
+
 ## Main tests
 
 - Clean order locks the full amount and releases to the buyer.
