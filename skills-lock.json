@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "tastemaker": {
+      "commit": "e94338dcfcbec66e27e3db913fd52264bfada882",
+      "computedHash": "29abe55ea154041d54aa05300287914c0877e5c51062b7b9f80c7f24713675ef",
+      "skillPath": "skills/tastemaker/SKILL.md",
+      "source": "codeswithroh/tastemaker",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
