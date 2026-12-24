@@ -45,7 +45,7 @@ const actions = {
 };
 
 const port = Number(process.env.PORT || 8787);
-createApp({
+const server = createApp({
   actions,
   health,
   scenarios: Object.keys(SCENARIOS),
@@ -54,4 +54,8 @@ createApp({
   afterRun: checkGas,
   origin: process.env.WEB_ORIGIN || "*",
   dailyLimit: Number(process.env.DAILY_LIMIT || 100),
-}).listen(port, () => console.log(`listening on ${port}`, health().ready ? "ready" : health().reason));
+});
+// Longer than the host proxy's idle time, so it never reuses a socket we are closing.
+server.keepAliveTimeout = 120_000;
+server.headersTimeout = 125_000;
+server.listen(port, () => console.log(`listening on ${port}`, health().ready ? "ready" : health().reason));

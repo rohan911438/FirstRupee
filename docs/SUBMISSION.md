@@ -26,7 +26,7 @@ Fill every `[pending]` with a real link or number. Delete any claim that testnet
 | 2:20 | Who can decrypt | "Addresses and timing are public. Payer details are not readable by any member." |
 | 2:40 | Limits | "It cannot prove money is clean or stop a freeze. A buyer can still send the large payment from a second account." |
 
-Testnet showed the same logs and gas within 36 units at funding (`docs/TESTNET.md`). Say "at funding": later steps differ.
+Testnet showed the same logs and gas within 24 units at funding (`docs/TESTNET.md`). Say "at funding": later steps differ.
 
 ## X thread
 

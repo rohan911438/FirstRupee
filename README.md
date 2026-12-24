@@ -27,13 +27,13 @@ Addresses, timing and order states are public.
 
 | Scenario | Buyer decrypted | Time |
 | --- | --- | --- |
-| Clean payer | 500.00 | 71s |
-| Payer warned by two other sellers | 0.00 | 58s |
-| Paid from a different account | 0.00 | 55s |
+| Clean payer | 500.00 | 81s |
+| Payer warned by two other sellers | 0.00 | 66s |
+| Paid from a different account | 0.00 | 65s |
 
-At funding, the clean and warned orders emitted the same 37 logs and used 1,056,339 and 1,056,303 gas. This is one measurement of each, and later steps are public and differ. Transaction links are in [Testnet evidence](docs/TESTNET.md).
+At funding, the clean and warned orders emitted the same 37 logs and used 1,037,942 and 1,037,918 gas. This is one measurement of each, and later steps are public and differ. Transaction links are in [Testnet evidence](docs/TESTNET.md).
 
-Contracts: [escrow](https://testnet.bscscan.com/address/0x955171817d4a922445cc9de40955401a34a19156), [warning guard](https://testnet.bscscan.com/address/0x404897c0aa4b60f01051ac1028566f3b33291e26). The source is not yet verified on the explorer.
+Contracts: [escrow](https://testnet.bscscan.com/address/0x1cf662e4444b04251903b0a55421df87be78a963), [warning guard](https://testnet.bscscan.com/address/0x58324eeb4e06bd88e19713c86d3f8a5d6471f5c6). The source is not yet verified on the explorer.
 
 ## What it does not do
 
@@ -72,13 +72,13 @@ Hosting: `web/` on Vercel with `VITE_API_URL`; `server/` on Render from `render.
 
 ## Compute
 
-Worst case (a full warning list), measured on the local mock. On testnet with two warnings, `fund` used about 1.06M gas.
+Worst case (a full warning list), measured on the local mock. On testnet with two warnings, `fund` used about 1.04M gas.
 
 | `fund` | Measured | Limit per transaction |
 | --- | --- | --- |
 | Total FHE compute (HCU) | 2,386,288 | 20,000,000 |
 | Sequential depth (HCU) | 1,117,032 | 5,000,000 |
-| Gas | 2,790,598 | |
+| Gas | 2,793,533 | |
 
 ## Judging criteria and evidence
 

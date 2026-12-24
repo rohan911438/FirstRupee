@@ -1,6 +1,6 @@
 # Architecture
 
-Status: deployed on BSC testnet (escrow `0x955171817d4a922445cc9de40955401a34a19156`, guard `0x404897c0aa4b60f01051ac1028566f3b33291e26`). Clean, warned and mismatched orders have run on testnet, including `FHE.isIn` (see `docs/TESTNET.md`).
+Status: deployed on BSC testnet (escrow `0x1cf662e4444b04251903b0a55421df87be78a963`, guard `0x58324eeb4e06bd88e19713c86d3f8a5d6471f5c6`). Clean, warned and mismatched orders have run on testnet, including `FHE.isIn` (see `docs/TESTNET.md`).
 
 ## Measured so far
 
@@ -48,11 +48,13 @@ The one-click demo adds a backend that runs test wallets: it encrypts and decryp
 | False report | Paid order with tokens locked, two distinct sellers, expiry, revocation, seller removal | One person holding two seller keys can frame a payer; the tokens come back to them |
 | Seller types a different identity | A mismatch locks zero of the seller's own tokens | The seller can still report only matched orders |
 | Buyer pays against empty escrow | Buyer decrypts the locked amount first | A buyer who skips the check |
+| Removed seller keeps querying | `fund` requires the seller to still be a reporter | Results they already saw |
+| Buyer avoids a report by never marking paid | Releasing marks the order paid, so the seller can still report | A seller who neither releases nor sees a paid mark cannot report |
 | Stuck funds | Expiry, concede, release, arbiter | A false "paid" waits for the arbiter, who is trusted |
 
 ## What funding reveals
 
-Blocked and clean orders run the same code. On testnet, one of each against the same warning list emitted the same 37 logs and used gas within 36 units (`docs/TESTNET.md`). Later steps are public and differ. The local mock cannot test this, because it stores plaintext values on chain.
+Blocked and clean orders run the same code. On testnet, one of each against the same warning list emitted the same 37 logs and used gas within 24 units (`docs/TESTNET.md`). Later steps are public and differ. The local mock cannot test this, because it stores plaintext values on chain.
 
 ## Main tests
 
