@@ -35,6 +35,8 @@ At funding, the clean and warned orders emitted the same 37 logs and used 1,037,
 
 Contracts: [escrow](https://testnet.bscscan.com/address/0x1cf662e4444b04251903b0a55421df87be78a963), [warning guard](https://testnet.bscscan.com/address/0x58324eeb4e06bd88e19713c86d3f8a5d6471f5c6). The source is not yet verified on the explorer.
 
+In the hosted demo the server runs the test wallets, and the few made-up values are encrypted ahead of time: one proof takes about 33 CPU-seconds, too much for a free server. A real app would encrypt in each user's browser.
+
 ## What it does not do
 
 It does not prove money is clean or stop a freeze. A buyer can send the Rs 1 from one account and the large sum from another. A mule on an unreported account passes. Two seller keys in one hand can frame a payer, so seller admission is the real defence. The full list is in the web app and in [Solution](docs/SOLUTION.md). A real launch needs legal advice on India's DPDP Act and virtual asset rules.
@@ -65,7 +67,7 @@ The contract tests also run the backend's order flow, so install `server/` first
 
 1. `cd contracts && node scripts/make-wallets.mjs` creates test wallets in `contracts/.env`. Never commit it.
 2. Send test BNB to the deployer, then `node scripts/deploy.mjs`.
-3. `cd ../server && node --env-file=../contracts/.env src/seed.mjs` records the two demo warnings, once.
+3. `cd ../server && node --env-file=../contracts/.env src/seed.mjs` records the two demo warnings, once. Then `node --env-file=../contracts/.env src/make-pool.mjs 15` prepares the encrypted inputs.
 4. `node --env-file=../contracts/.env src/server.mjs`, then run the web app with `VITE_API_URL=http://localhost:8787`.
 
 Hosting: `web/` on Vercel with `VITE_API_URL`; `server/` on Render from `render.yaml`, with the four wallet keys and `WEB_ORIGIN` set in its dashboard.

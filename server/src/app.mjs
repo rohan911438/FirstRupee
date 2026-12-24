@@ -249,6 +249,12 @@ export function createApp({
       if (action && (!id || name === "fund") && !isPayer(input.payer)) {
         return reply(response, 400, { error: "Enter a made-up name (letters) and four digits" });
       }
+      // The buyer commits an account; the seller enters what the bank showed.
+      if (action && (!id || name === "fund") && actions.accepts && !actions.accepts(id ? "SELLER_C" : "BUYER", input.payer)) {
+        return reply(response, 400, {
+          error: "This hosted demo only has Asha Verma 3210, Ravi Kumar 9999 and Neha Singh 1111 encrypted. Use one of them.",
+        });
+      }
       const state = health();
       if (!state.ready) return reply(response, 503, { error: state.reason });
 

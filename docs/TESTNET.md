@@ -16,6 +16,10 @@ The step-by-step seller and buyer screens also ran on testnet: commit, fund in f
 
 The two warnings were recorded by two separate seller wallets with `server/src/seed.mjs`.
 
+## With inputs prepared in advance
+
+The hosted server cannot make proofs on a free plan, so the fixed demo values are encrypted beforehand, many to a proof. The same scenarios then took 19s (clean), 14s (warned) and 12s (mismatch), with the same results. The times in the table above include encryption during the run.
+
 ## Earlier deployment
 
 A release audit found two gaps: a removed seller could still query warnings through older orders, and a buyer could avoid a report by not marking an order paid. Both were fixed and the contracts redeployed to the addresses above.

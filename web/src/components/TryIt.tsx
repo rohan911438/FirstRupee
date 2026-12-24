@@ -330,7 +330,7 @@ export function TryIt({ mode, order: { order, live, busy, open, send, reset }, b
       <h2 id="try-title">Try it yourself.</h2>
       <p className="lede">
         {health
-          ? "You choose what the seller and buyer type. Our demo server receives what you type and encrypts it; a real app would do that in your browser. It holds the test wallets, and each step sends real testnet transactions."
+          ? "You choose what the seller and buyer enter, from three made-up payers: Asha Verma 3210, Ravi Kumar 9999 or Neha Singh 1111. Their encrypted forms were prepared in advance, because the free demo server is too small to encrypt on the spot; a real app would encrypt in your browser. Each step sends real testnet transactions."
           : "You play the seller and the buyer. This preview is simulated in your browser: nothing is sent, so there are no transaction hashes."}
       </p>
       <p className="hint">
@@ -344,8 +344,8 @@ export function TryIt({ mode, order: { order, live, busy, open, send, reset }, b
         message={sentence(order, live, mode.kind === "checking")}
         stop={Boolean(order.error || (phase === "funded" && !full))}
         activity={order.pending && { live, startedAt: order.pending.startedAt, queued: order.pending.queued, steps: order.pending.steps }}
-        typical={live ? "A step usually takes under a minute." : undefined}
-        slowAfter={90}
+        typical={live ? "A step usually takes a few seconds." : undefined}
+        slowAfter={45}
       />
       {blocked && mode.kind !== "checking" && <p className="muted">Waiting for the scripted demo to finish.</p>}
 

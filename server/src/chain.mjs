@@ -4,7 +4,7 @@ import { ZamaSDK } from "@zama-fhe/sdk";
 import { bscTestnet } from "@zama-fhe/sdk/chains";
 import { node } from "@zama-fhe/sdk/node";
 import { createConfig } from "@zama-fhe/sdk/viem";
-import { createPublicClient, createWalletClient, defineChain, http, parseAbi } from "viem";
+import { bytesToHex, createPublicClient, createWalletClient, defineChain, http, parseAbi } from "viem";
 import { nonceManager, privateKeyToAccount } from "viem/accounts";
 
 const rpc = process.env.RPC_URL || "https://bsc-testnet-rpc.publicnode.com";
@@ -47,8 +47,17 @@ async function write(role, request) {
   return { hash, blockNumber: receipt.blockNumber, orderId: log ? BigInt(log.topics[1]) : undefined };
 }
 
-/** The `env` the order flow runs against. */
-export function testnetEnv(signal) {
+const toHex = (value) => (typeof value === "string" ? value : bytesToHex(value));
+
+/** Encrypts several values under one proof. Heavy: about 33 CPU-seconds. */
+export async function encryptMany(role, values) {
+  const who = person(role);
+  const out = await who.sdk.encrypt({ values, contractAddress: deployment.escrow, userAddress: who.address });
+  return { handles: out.encryptedValues.map(toHex), proof: toHex(out.inputProof) };
+}
+
+/** The `env` the order flow runs against. With a pool, nothing is encrypted here. */
+export function testnetEnv(signal, pool) {
   const escrow = { address: deployment.escrow, abi: escrowAbi };
   return {
     buyer: person("BUYER").address,
@@ -59,13 +68,13 @@ export function testnetEnv(signal) {
     },
     read: (functionName, args) => publicClient.readContract({ ...escrow, functionName, args }),
     async encrypt(role, type, value) {
-      const who = person(role);
-      const out = await who.sdk.encrypt({
-        values: [{ type, value }],
-        contractAddress: deployment.escrow,
-        userAddress: who.address,
-      });
-      return { handle: out.encryptedValues[0], proof: out.inputProof };
+      if (pool) {
+        const made = pool.take(role, type, String(value));
+        if (!made) throw new Error("No encrypted input prepared for this value");
+        return made;
+      }
+      const { handles, proof } = await encryptMany(role, [{ type, value }]);
+      return { handle: handles[0], proof };
     },
     async decrypt(role, handle) {
       const clear = await person(role).sdk.decryption.decryptValues([

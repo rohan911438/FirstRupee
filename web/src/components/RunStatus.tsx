@@ -18,9 +18,9 @@ export function Elapsed({ run }: { run: { startedAt: number; endedAt?: number } 
 
 /** What each step is doing, in plain words. [kind, on testnet, in the simulated preview] */
 const WORK: Record<string, [kind: "seal" | "decrypt" | "send", live: string, simulated: string]> = {
-  open: ["seal", "The demo server encrypts the order amount, then sends a transaction from the seller test wallet and waits for the chain.", "On testnet this step would encrypt the order amount and send a transaction."],
-  accept: ["seal", "The demo server encrypts the buyer's account, then sends a transaction from the buyer test wallet and waits for the chain.", "On testnet this step would encrypt the buyer's account and send a transaction."],
-  fund: ["seal", "The demo server encrypts what the bank alert shows, then sends a transaction from the seller test wallet and waits for the chain.", "On testnet this step would encrypt what the bank alert shows and send a transaction."],
+  open: ["seal", "The demo server sends the encrypted order amount from the seller test wallet and waits for the chain.", "On testnet this step would encrypt the order amount and send a transaction."],
+  accept: ["seal", "The demo server sends the encrypted buyer account from the buyer test wallet and waits for the chain.", "On testnet this step would encrypt the buyer's account and send a transaction."],
+  fund: ["seal", "The demo server sends the encrypted bank alert from the seller test wallet. The contract compares without reading it.", "On testnet this step would encrypt what the bank alert shows and send a transaction."],
   confirm: ["decrypt", "The buyer test wallet asks Zama's key network to decrypt what was locked, and waits for the answer.", "On testnet the buyer would ask Zama's key network to decrypt what was locked."],
   paid: ["send", "Sending a transaction from the buyer test wallet and waiting for the chain.", "On testnet the buyer would send a transaction."],
   release: ["send", "Sending a transaction from the seller test wallet and waiting for the chain.", "On testnet the seller would send a transaction."],
@@ -28,7 +28,7 @@ const WORK: Record<string, [kind: "seal" | "decrypt" | "send", live: string, sim
 };
 
 const KINDS = {
-  seal: ["Encrypting and sending", Lock],
+  seal: ["Sending encrypted input", Lock],
   decrypt: ["Waiting for decryption", KeyRound],
   send: ["Sending a transaction", Send],
 } as const;

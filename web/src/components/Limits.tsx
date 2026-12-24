@@ -13,7 +13,7 @@ const LIMITS: [string, string][] = [
   ["It does not stop a freeze or an investigation, and funded never means the money is clean.", "Funded never means the money is clean, or stops a freeze."],
   ["It cannot show that the seller read a real alert or that rupees moved.", "No proof that the alert was real or rupees moved."],
   ["A shared list of payer fingerprints is likely personal data under India's DPDP Act, and holding tokens in escrow can bring virtual asset rules into play. This is a demo until an advocate says otherwise.", "Likely personal data (DPDP Act) and virtual asset rules. A demo until an advocate says otherwise."],
-  ["In this demo the server runs every wallet and encrypts the values. A real app would encrypt in each person's browser.", "Here the server runs the wallets and encrypts. A real app would do it in your browser."],
+  ["In this demo the server runs every wallet, and the made-up values were encrypted in advance. A real app would encrypt in each person's browser.", "Here the server runs the wallets; values were encrypted in advance. A real app would encrypt in your browser."],
 ];
 
 // From server/deployments/bscTestnet.json. Shown only when no live server reports its own.

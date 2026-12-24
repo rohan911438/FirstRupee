@@ -46,7 +46,7 @@ export function Access() {
       </table>
       <p className="muted">
         Wallets, who trades with whom, order state, timing and reports are public. Whoever types a fingerprint already knows it. Decryption
-        relies on Zama's key network. In this demo the server holds the test wallets and does the encrypting and decrypting.
+        relies on Zama's key network. In this demo the server holds the test wallets and decrypts for them; the made-up values were encrypted in advance.
       </p>
     </section>
   );

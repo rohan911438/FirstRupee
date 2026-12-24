@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { connect } from "node:net";
 import { after, test } from "node:test";
 import { createApp } from "../src/app.mjs";
+import { createPool } from "../src/pool.mjs";
 
 const servers = [];
 after(() => servers.forEach((server) => server.close()));
@@ -185,6 +186,19 @@ test("a timed-out step ends the order and ignores late results", async () => {
   await settle();
   assert.equal((await (await fetch(`${base}/api/runs/${runId}`)).json()).status, "error");
   assert.equal((await send(base, `/api/orders/${orderId}/paid`, {})).status, 409);
+});
+
+test("refuses payers that were not encrypted ahead of time", async () => {
+  const base = await serve({ actions: fake({ accepts: (role, p) => p.name === "Asha Verma" }), cooldownMs: 0 });
+  assert.equal((await send(base, "/api/orders", { payer: { name: "Someone Else", digits: "1234" } })).status, 400);
+  assert.equal((await send(base, "/api/orders", { payer })).status, 202);
+});
+
+test("prepared inputs are used once before any repeats", () => {
+  const pool = createPool({ escrow: "0x1", batches: [{ proof: "0xp", inputs: [["BUYER", "euint128", "5", "a"], ["BUYER", "euint128", "5", "b"]] }] });
+  const seen = [pool.take("BUYER", "euint128", "5"), pool.take("BUYER", "euint128", "5")].map((e) => e.handle);
+  assert.deepEqual(seen.sort(), ["a", "b"]);
+  assert.equal(pool.take("BUYER", "euint128", "6"), undefined);
 });
 
 test("caps runs per day", async () => {

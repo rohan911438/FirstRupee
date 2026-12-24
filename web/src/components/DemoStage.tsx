@@ -101,8 +101,8 @@ export function DemoStage({ mode, run, runs, busy, blocked, scenario, onPick, on
           stop={Boolean(failed || stopped(run))}
           activity={run && { live: run.live, startedAt: run.startedAt, endedAt: run.endedAt, queued: run.status === "queued", steps: run.steps }}
           recorded={Boolean(run?.recorded)}
-          typical={(run ? run.live : health) ? "A live run usually takes about a minute." : undefined}
-          slowAfter={100}
+          typical={(run ? run.live : health) ? "A live run usually takes under half a minute." : undefined}
+          slowAfter={60}
         />
       </div>
 

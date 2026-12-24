@@ -114,7 +114,7 @@ export function Twins({ runs, health, busy, ownOrderBusy, onRunBoth, onReplayBot
         {!ready && running && (
           <p className="progress">
             {SCENARIOS[running.scenario].name}: {step ?? "waiting to start"}. <Elapsed key={running.startedAt} run={running} />
-            {running.live && ". A live run usually takes about a minute."}
+            {running.live && ". A live run usually takes under half a minute."}
           </p>
         )}
         {!ready && ownOrderBusy && <p className="progress">Waiting for your own order to finish its step.</p>}
