@@ -140,7 +140,11 @@ main:focus {
 .logo-tick {
   stroke: var(--saffron);
 }
-.brand,
+.brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+}
 .net {
   order: 4;
   font-size: var(--t-14);
