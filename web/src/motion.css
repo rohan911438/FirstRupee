@@ -3,6 +3,283 @@
  * state, so the reduced-motion rule at the end of styles.css leaves a complete, still screen.
  */
 
+/* ---------- Hero loop ---------- */
+.art {
+  display: block;
+  width: 100%;
+  max-width: 30rem;
+  overflow: visible;
+}
+.art text {
+  text-anchor: middle;
+  fill: var(--ink);
+  font: 500 15px var(--font-mono);
+}
+.art .art-cipher {
+  text-anchor: start;
+  font-size: 15px;
+  fill: var(--sun);
+}
+.art-disc {
+  fill: var(--coral);
+}
+.art-rays {
+  fill: var(--pink);
+}
+.art-well {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 56;
+}
+.art-in rect {
+  fill: var(--surface);
+}
+.art-pair-1 .art-in rect {
+  fill: var(--sky);
+}
+.art-pair-2 .art-in rect {
+  fill: var(--mint);
+}
+.art-out rect {
+  fill: var(--action);
+}
+.art .art-out text {
+  fill: var(--on-action);
+}
+.art-pair-1,
+.art-pair-2 {
+  opacity: 0;
+}
+.art-edge {
+  fill: #a85a00;
+}
+.art-coin {
+  fill: #ffd257;
+}
+.art-rim {
+  fill: none;
+  stroke: #a85a00;
+  stroke-width: 4;
+  stroke-dasharray: 2 10;
+  stroke-linecap: round;
+}
+.art .art-value {
+  font: 600 104px var(--font-body);
+  letter-spacing: -0.05em;
+}
+.art-star {
+  fill: var(--action);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.ticker {
+  padding-block: var(--s-16);
+  padding-inline: 0;
+  overflow: hidden;
+  background: var(--ink);
+  font-size: var(--t-20);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ticker-track,
+.ticker p {
+  display: flex;
+  width: max-content;
+}
+.ticker span {
+  padding-inline: var(--s-24);
+}
+.t-ok {
+  color: var(--ledger-ok);
+}
+.t-stop {
+  color: var(--pink);
+}
+.t-seal {
+  color: var(--sun);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .art-rays,
+  .art-spin,
+  .art-flip,
+  .art-bob {
+    transform-origin: 280px 260px;
+  }
+  .art-rays {
+    animation: turn 40s linear infinite reverse;
+  }
+  .art-spin {
+    animation: turn 30s linear infinite;
+  }
+  .art-bob {
+    animation: bob 3s ease-in-out infinite;
+  }
+  .art-flip {
+    animation: flip 4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  }
+  .art-star {
+    animation: twinkle 2.4s ease-in-out infinite;
+  }
+  .art-star-b {
+    animation-delay: -1.2s;
+  }
+  /* Three payers share a 12 s cycle, one every 4 s; each passes behind the coin as it flips. */
+  .art-pair {
+    opacity: 1;
+  }
+  .art-in {
+    animation: go-in 12s linear infinite backwards;
+  }
+  .art-out {
+    animation: come-out 12s linear infinite backwards;
+  }
+  .art-pair-1 > g {
+    animation-delay: 4s;
+  }
+  .art-pair-2 > g {
+    animation-delay: 8s;
+  }
+  .ticker-track {
+    animation: ticker 28s linear infinite;
+  }
+  .is-paused * {
+    animation-play-state: paused;
+  }
+
+  /* Sections that play once, when first seen */
+  .seen-wait:not(.is-seen) .section-title,
+  .seen-wait:not(.is-seen) .lead,
+  .seen-wait:not(.is-seen) .tile,
+  .seen-wait:not(.is-seen) .passbook {
+    opacity: 0;
+  }
+  .is-seen .section-title {
+    animation: rise-far 700ms var(--ease) backwards;
+  }
+  .is-seen .lead {
+    animation: rise-far 700ms var(--ease) 100ms backwards;
+  }
+  .is-seen .passbook {
+    animation: deal 700ms var(--spring) 150ms backwards;
+  }
+  .is-seen .passbook-row {
+    animation: rise-far 500ms var(--ease) 600ms backwards;
+  }
+  .is-seen .passbook-stamp {
+    animation: stamp 420ms var(--spring) 1300ms backwards;
+  }
+  .is-seen .tile {
+    animation: deal 700ms var(--spring) 100ms backwards;
+  }
+  .is-seen .tile:nth-child(2) {
+    animation-delay: 220ms;
+  }
+  .is-seen .tile:nth-child(3) {
+    animation-delay: 340ms;
+  }
+  .story {
+    transition: background-color 500ms var(--ease);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pause {
+    display: none;
+  }
+}
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes bob {
+  50% {
+    transform: translateY(-14px);
+  }
+}
+@keyframes flip {
+  0%,
+  20% {
+    transform: scaleX(1);
+  }
+  35% {
+    transform: scaleX(0.06);
+  }
+  50%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+@keyframes twinkle {
+  50% {
+    transform: scale(0.5) rotate(45deg);
+  }
+}
+@keyframes go-in {
+  0% {
+    opacity: 0;
+    transform: translateX(-40px);
+  }
+  4%,
+  9% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  15% {
+    opacity: 1;
+    transform: translateX(186px);
+  }
+  15.1%,
+  100% {
+    opacity: 0;
+    transform: translateX(186px);
+  }
+}
+@keyframes come-out {
+  0%,
+  15% {
+    opacity: 0;
+    transform: translateX(-186px);
+  }
+  15.1% {
+    opacity: 1;
+    transform: translateX(-186px);
+  }
+  21%,
+  29% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  33%,
+  100% {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+@keyframes ticker {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes rise-far {
+  from {
+    opacity: 0;
+    transform: translateY(32px);
+  }
+}
+@keyframes deal {
+  from {
+    opacity: 0;
+    transform: translateY(60px) rotate(8deg);
+  }
+}
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: scale(2.6) rotate(-20deg);
+  }
+}
+
 /* ---------- Encryption in progress ---------- */
 .proof,
 .cipher {

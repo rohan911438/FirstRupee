@@ -1,8 +1,9 @@
-import { ArrowDown } from "lucide-react";
-import { useState } from "react";
+import { ArrowDown, Eye, EyeOff, Pause, Play, Users } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { isAddress, type Address } from "viem";
 import { escrow } from "../chain/client";
 import { Checklist, useSetup, type Role, type Setup } from "../components/Setup";
+import { HeroArt } from "../components/HeroArt";
 import { Story } from "../components/Story";
 import { Button, CopyButton, Field, ProofNote, Status, TxLink } from "../components/ui";
 import { ensureAuth, send } from "../lib/actions";
@@ -236,6 +237,24 @@ function Orders() {
   );
 }
 
+/** Plays its entrance once, when it first scrolls into view. */
+function Seen({ className, children }: { className: string; children: ReactNode }) {
+  const ref = useRef<HTMLElement>(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(([entry]) => entry.isIntersecting && setSeen(true), { threshold: 0.25 });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <section ref={ref} className={`${className} seen-wait${seen ? " is-seen" : ""}`}>
+      {children}
+    </section>
+  );
+}
+
 export function Home() {
   const [invited] = useState(() => {
     const value = new URLSearchParams(window.location.search).get("buyer");
@@ -243,6 +262,7 @@ export function Home() {
   });
   const [role, setRole] = useState<Role>(invited ? "seller" : "buyer");
   const setup = useSetup(role);
+  const [paused, setPaused] = useState(false);
 
   const app = (
     <div className={invited ? "home invited" : "home"}>
@@ -267,40 +287,83 @@ export function Home() {
 
   return (
     <>
-      <div className="hero">
-        <h1>
-          Check the payer with ₹1 <em>first.</em>
-        </h1>
-        <p className="lead">An escrow for P2P crypto sellers. It locks the trade only if your bank shows the payer the buyer named.</p>
-        <p className="hero-actions">
-          <a className="btn btn-primary btn-big" href="#try">
-            Try it
-          </a>
-          <a className="btn btn-big" href="#story">
-            How it works
-            <ArrowDown size={18} aria-hidden />
-          </a>
-        </p>
+      <div className={paused ? "opening is-paused" : "opening"}>
+        <div className="band hero">
+          <div className="hero-copy">
+            <h1>
+              Know who's paying.{" "}
+              <span className="nowrap">
+                ₹1 <em>first.</em>
+              </span>
+            </h1>
+            <p className="lead">Selling crypto P2P? The buyer sends ₹1 before the real money. If your bank shows the wrong person, nothing locks.</p>
+            <p className="hero-actions">
+              <a className="btn btn-primary btn-big" href="#try">
+                Run a ₹1 check
+              </a>
+              <a className="btn btn-big" href="#story">
+                Watch it work
+                <ArrowDown size={18} aria-hidden />
+              </a>
+            </p>
+          </div>
+          <div className="hero-art">
+            <HeroArt />
+            <button type="button" className="pause" onClick={() => setPaused(!paused)}>
+              {paused ? <Play size={16} aria-hidden /> : <Pause size={16} aria-hidden />}
+              {paused ? "Play" : "Pause"}
+            </button>
+          </div>
+        </div>
+        <div className="band ticker" aria-hidden>
+          <div className="ticker-track">
+            {[0, 1, 2, 3].map((i) => (
+              <p key={i}>
+                <span className="t-ok">Right payer: 500.00 locks</span>
+                <span className="t-stop">Wrong payer: 0.00</span>
+                <span className="t-seal">Reported payer: 0.00</span>
+              </p>
+            ))}
+          </div>
+        </div>
       </div>
 
-      <p className="problem">
-        Today, sellers learn who paid <em>after</em> the money lands. <span>If it was stolen, their account can be frozen.</span>
-      </p>
+      <Seen className="band problem">
+        <div>
+          <h2 className="section-title">
+            Today, you find out <em className="nowrap">too late.</em>
+          </h2>
+          <p className="lead">You see who paid only after the money lands. If it was stolen, your bank account can be frozen.</p>
+        </div>
+        <div className="passbook" role="img" aria-label="Illustration: fifty thousand rupees arrive from an unknown payer, then the account is put on hold.">
+          <p className="passbook-top">Your bank account</p>
+          <p className="passbook-row">
+            <span>From: someone else</span>
+            <strong className="mono">+₹50,000</strong>
+          </p>
+          <p className="passbook-stamp">On hold</p>
+        </div>
+      </Seen>
 
       <Story />
 
-      <section className="reads" aria-labelledby="reads">
-        <h2 id="reads">Who can read it on-chain?</h2>
+      <Seen className="band reads">
+        <h2 className="section-title">
+          Checked. Never <em>exposed.</em>
+        </h2>
         <dl>
-          <div>
-            <dt>Payer details</dt>
-            <dd>No one</dd>
+          <div className="tile tile-pink">
+            <EyeOff size={36} aria-hidden />
+            <dt>Payer details on-chain</dt>
+            <dd>No one can read them</dd>
           </div>
-          <div>
-            <dt>Amount</dt>
-            <dd>Buyer and seller</dd>
+          <div className="tile tile-sun">
+            <Users size={36} aria-hidden />
+            <dt>The amount</dt>
+            <dd>Only you and your buyer</dd>
           </div>
-          <div>
+          <div className="tile tile-sky">
+            <Eye size={36} aria-hidden />
             <dt>Wallets and timing</dt>
             <dd>Everyone</dd>
           </div>
@@ -308,12 +371,13 @@ export function Home() {
         <p>
           It can't prove money is clean or stop a freeze. <Link to="/how">Read the limits</Link>
         </p>
-      </section>
+      </Seen>
 
-      <section id="try" className="try" aria-labelledby="try-title">
+      <section id="try" className="band try" aria-labelledby="try-title">
         <h2 id="try-title" className="section-title">
-          Try it on testnet.
+          Run a ₹1 check <em>yourself.</em>
         </h2>
+        <p className="lead">Test tokens and made-up names. No real rupees move.</p>
         {app}
       </section>
     </>

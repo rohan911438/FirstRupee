@@ -1,25 +1,32 @@
 :root {
-  --bg: #f4f1ea;
-  --surface: #ffffff;
-  --ink: #14171a;
-  --muted: #545b63;
-  --line: #dedad0;
-  --control: #7b828a;
-  --action: #1f4fd1;
-  --action-hover: #183fa8;
-  --on-action: #ffffff;
-  --ok: #0f6b45;
-  --ok-bg: #e6f3ec;
-  --stop: #8a4b00;
-  --stop-bg: #fbeedd;
-  --ledger: #111418;
-  --ledger-line: #2c333b;
-  --ledger-text: #e9ecef;
-  --ledger-muted: #a3acb6;
-  --seal: #f2c94c;
-  --ledger-raised: #1a1f26;
-  --ledger-ok: #6fd6a4;
-  --ledger-stop: #f5ad5c;
+  --bg: #d9ccff;
+  --surface: #fff3d1;
+  --ink: #1d0f33;
+  --muted: #50406b;
+  --line: #e2cf9d;
+  --control: #75658f;
+  --action: #4a22c9;
+  --action-hover: #35159c;
+  --on-action: #fff3d1;
+  --ok: #0b5e3c;
+  --ok-bg: #b9f0d3;
+  --stop: #8f2b0a;
+  --stop-bg: #ffd9c7;
+  --ledger: #1d0f33;
+  --ledger-line: #4a3670;
+  --ledger-text: #fff3d1;
+  --ledger-muted: #cbbde6;
+  --seal: #ffb620;
+  --ledger-raised: #2e1c4f;
+  --ledger-ok: #8ff0c0;
+  --ledger-stop: #ffb08c;
+
+  /* Section colours. Text on them is always --ink. */
+  --sun: #ffb620;
+  --coral: #ff6b4a;
+  --pink: #ffb3d1;
+  --mint: #8fe3bd;
+  --sky: #a9d4ff;
 
   --font-body: "IBM Plex Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;

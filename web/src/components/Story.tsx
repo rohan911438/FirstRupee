@@ -4,16 +4,15 @@
 import { useEffect, useRef, useState } from "react";
 
 const STEPS = [
-  ["The buyer names the payer.", "Encrypted in their browser."],
-  ["₹1 goes first.", "The seller's bank shows who really sent it."],
-  ["Compared, never read.", "The contract checks both names while they stay encrypted."],
-  ["All of it, or nothing.", "The buyer sees the result before sending the rest."],
+  ["Your buyer says who will pay.", "It is encrypted before it leaves their browser."],
+  ["They send ₹1.", "Your bank shows who really sent it."],
+  ["We compare. Nobody peeks.", "The contract checks both names while they stay encrypted."],
 ];
 
 const CASES = {
-  right: { label: "Right payer", buyer: "Asha Verma 3210", bank: "Asha Verma 3210", ok: true },
-  wrong: { label: "Wrong payer", buyer: "Asha Verma 3210", bank: "Neha Singh 1111", ok: false },
-  reported: { label: "Reported payer", buyer: "Ravi Kumar 9999", bank: "Ravi Kumar 9999", ok: false },
+  right: { label: "Right payer", buyer: "Asha Verma 3210", bank: "Asha Verma 3210", ok: true, verdict: "Right person? It locks." },
+  wrong: { label: "Wrong payer", buyer: "Asha Verma 3210", bank: "Neha Singh 1111", ok: false, verdict: "Wrong person? Nothing locks." },
+  reported: { label: "Reported payer", buyer: "Ravi Kumar 9999", bank: "Ravi Kumar 9999", ok: false, verdict: "Reported? Nothing locks." },
 };
 type Case = keyof typeof CASES;
 
@@ -32,12 +31,14 @@ const BEATS = {
   dropBank: [0.56, 0.65],
   compare: [0.66, 0.72],
   result: [0.77, 0.84],
+  burst: [0.8, 0.92],
 } as const;
 
 export function Story() {
   const ref = useRef<HTMLElement>(null);
   const [picked, setPicked] = useState<Case>("right");
-  const { buyer, bank, ok } = CASES[picked];
+  const { buyer, bank, ok, verdict } = CASES[picked];
+  const steps = [...STEPS, [verdict, "The buyer sees the result before sending the real money."]];
 
   useEffect(() => {
     const stage = ref.current;
@@ -46,6 +47,8 @@ export function Story() {
     const steps = [...stage.querySelectorAll<HTMLElement>(".story-steps li")];
     const route = part("route") as unknown as SVGPathElement;
     const [coin, waiting, alert, chipBuyer, chipBank, compare, sealed, result] = ["coin", "waiting", "alert", "chip-buyer", "chip-bank", "compare", "sealed", "result"].map(part);
+    const face = part("face");
+    const bits = [...stage.querySelectorAll<SVGElement>(".scene-bit")];
     const length = route.getTotalLength();
     const media = window.matchMedia(PINNED);
     let frame = 0;
@@ -71,8 +74,19 @@ export function Story() {
       sealed.style.opacity = String(1 - at("result"));
       result.style.opacity = String(at("result"));
 
+      // Two whole turns, so the coin always lands face on.
+      face.setAttribute("transform", `scale(${Math.max(0.08, Math.abs(Math.cos(ride * Math.PI * 2)))} 1)`);
+      const burst = at("burst");
+      bits.forEach((bit, i) => {
+        const angle = (i / bits.length) * Math.PI * 2;
+        const reach = (i % 2 ? 1 : 0.8) * burst;
+        bit.setAttribute("transform", `translate(${Math.cos(angle) * 158 * reach} ${Math.sin(angle) * 74 * reach}) rotate(${burst * (120 + i * 40)})`);
+        bit.style.opacity = String(Math.min(1, burst * 3));
+      });
+
       const now = Math.min(steps.length - 1, Math.floor(p * steps.length));
       steps.forEach((step, i) => step.classList.toggle("is-now", i === now));
+      stage.dataset.step = String(now);
     };
     const queue = () => {
       frame ||= requestAnimationFrame(draw);
@@ -90,7 +104,7 @@ export function Story() {
   }, []);
 
   return (
-    <section ref={ref} id="story" className="story" aria-labelledby="story-title">
+    <section ref={ref} id="story" className={ok ? "story" : "story is-stop"} data-step="3" aria-labelledby="story-title">
       <div className="story-pin">
         <div className="wrap story-grid">
           <div className="story-copy">
@@ -98,8 +112,8 @@ export function Story() {
               How it works
             </h2>
             <ol className="story-steps">
-              {STEPS.map(([title, body]) => (
-                <li key={title}>
+              {steps.map(([title, body], i) => (
+                <li key={i}>
                   <h3>{title}</h3>
                   <p>{body}</p>
                 </li>
@@ -129,10 +143,12 @@ export function Story() {
               {bank}
             </text>
             <g data-part="coin">
-              <circle className="scene-coin" r="19" />
-              <text className="scene-coin-text" y="6">
-                ₹1
-              </text>
+              <g data-part="face">
+                <circle className="scene-coin" r="19" />
+                <text className="scene-coin-text" y="6">
+                  ₹1
+                </text>
+              </g>
             </g>
 
             <path className="scene-ghost" d="M93 140V218M267 140V218M180 330V352" />
@@ -159,7 +175,13 @@ export function Story() {
               </text>
             </g>
 
-            <rect className="scene-box" x="60" y="352" width="240" height="92" rx="20" />
+            {/* Confetti for a lock; hidden when nothing locks. It flies out from behind the vault. */}
+            <g className="scene-burst" transform="translate(180 398)">
+              {Array.from({ length: 18 }, (_, i) => (
+                <rect key={i} className={`scene-bit bit-${i % 4}`} x="-5" y="-3" width="10" height="6" rx="1.5" />
+              ))}
+            </g>
+            <rect className="scene-box scene-vault" x="60" y="352" width="240" height="92" rx="20" />
             <g data-part="sealed">
               <text className="scene-cipher scene-big" x="180" y="409">
                 ••••••

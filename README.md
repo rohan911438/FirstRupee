@@ -1,10 +1,12 @@
 # FirstRupee
 
-**Check the payer with ₹1 first.** A P2P escrow that locks the trade only if the seller's bank shows the payer the buyer named. Payer details stay encrypted, even from the contract that compares them.
+**Know who's paying. ₹1 first.** Selling crypto P2P? The buyer sends ₹1 before the real money. If your bank shows the wrong person, nothing locks. Payer details stay encrypted, even from the contract that compares them.
 
 **[Open the app](https://firstrupee-five.vercel.app)** · [Testnet evidence](docs/TESTNET.md) · [Architecture](docs/ARCHITECTURE.md) · [Limits](#what-it-does-not-do)
 
 Built on Zama FHEVM for the [BNB Privacy Hackathon](https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon). BSC testnet, test tokens and made-up names only. Not affiliated with Binance. Not legal advice.
+
+[![FirstRupee home page](docs/images/home.jpg)](https://firstrupee-five.vercel.app)
 
 ## Problem
 
@@ -12,10 +14,10 @@ P2P sellers learn who paid only after the money lands. If it was stolen, their b
 
 ## How it works
 
-1. **The buyer names the payer.** It is encrypted in their browser.
-2. **₹1 goes first.** The seller enters who their bank shows, also encrypted.
+1. **The buyer says who will pay.** It is encrypted before it leaves their browser.
+2. **They send ₹1.** The seller enters who their bank shows, also encrypted.
 3. **The contract compares, without reading.** Same payer? Not reported by two other sellers?
-4. **All of it locks, or 0.00.** The buyer decrypts the result before sending the rest.
+4. **Right person? It locks.** Otherwise 0.00 locks. The buyer decrypts the result before sending the rest.
 
 | On-chain data | Who can read it |
 | --- | --- |

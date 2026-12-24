@@ -2,6 +2,8 @@
 
 **Home page:** scrolling sends ₹1 through the check. Four steps, one headline each, then the app.
 
+**Colour:** one flat colour per section, never white: marigold hero, coral problem, a story that changes ground with each step (violet, berry, cobalt, then green for a lock or rust for 0.00), mint privacy, violet app with butter, pink and mint cards. Order pages sit on lavender.
+
 **Order room:** one order per screen, two views of it: what this wallet can read (light working surface) and what the chain sees (dark ledger panel).
 
 ## Inspiration (principles only, nothing copied)
@@ -12,7 +14,7 @@
 | motionin.design | The sealed element itself turns into the result (aperture opening); reduced motion shows a complete still; loops stop off screen |
 | landdding.com | Headline and action first, one explanatory visual |
 | recent.design | Tactile buttons; irreversible actions take a deliberate second step |
-| scrolltide.co and its MIT-licensed [ai-studio-skill](https://github.com/scrolltide/ai-studio-skill) | One moment the scroll performs, on a quiet paper ground; short headlines, one italic serif word, pill buttons, 28px cards. No build or code from its library is used |
+| scrolltide.co and its MIT-licensed [ai-studio-skill](https://github.com/scrolltide/ai-studio-skill) | One moment the scroll performs, on a flat ground; short headlines, one italic serif word, pill buttons, 28px cards. No build or code from its library is used |
 | footer.design | A small-type footer instead of a long limits section |
 
 ## Rules
@@ -29,6 +31,8 @@
 
 | What | When | Duration | Easing |
 | --- | --- | --- | --- |
+| Hero coin: a name slides behind it and comes out as ciphertext; ticker | Loop, with a Pause button | 12 s for three payers, 28 s ticker | Linear, ease-in-out flip |
+| Bank card dealt in, then stamped; privacy tiles dealt in | Once, when first seen | 0.4 to 0.7 s | Spring |
 | ₹1 story: name, send, compare, lock | Scroll position, over a 420svh stage | None: tied to scroll | Ease-out cubic inside each beat |
 | Rolling characters and stage list | While a proof is queued or encrypting (the job's real state) | 1.1 to 1.7 s loop | Steps |
 | Reveal: aperture, digits, verdict; rings for a match, one shake for 0.00 | When the decrypted amount arrives | Under 1.4 s (rings repeat once) | Ease-out, spring |
