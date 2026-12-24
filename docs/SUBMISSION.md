@@ -8,7 +8,7 @@ Fill every `[pending]` with a real link or number. Delete any claim that testnet
 | --- | --- | --- |
 | Use case | A public warning list would accuse people and tip them off | `docs/WHY.md` |
 | Who decrypts | Amounts: seller and buyer. Fingerprints and warnings: no wallet | Table in `docs/ARCHITECTURE.md` |
-| Works end to end | Clean, warned and mismatched orders on BSC testnet | Clean: `docs/TESTNET.md`. Mismatch: `docs/TESTNET.md`. [pending: warned] |
+| Works end to end | Clean, warned and mismatched orders on BSC testnet | `docs/TESTNET.md`, with transaction links |
 | UX | One click per scenario, no wallet needed | [pending: website] |
 | Mainnet readiness | Audited by us, tests in CI, threat table, known limits | `contracts/test`, [pending: CI run], `docs/ARCHITECTURE.md` |
 
@@ -26,7 +26,7 @@ Fill every `[pending]` with a real link or number. Delete any claim that testnet
 | 2:20 | Who can decrypt | "Addresses and timing are public. Payer details are not readable by any member." |
 | 2:40 | Limits | "It cannot prove money is clean or stop a freeze. A buyer can still send the large payment from a second account." |
 
-Say "the two transactions look the same" only after the testnet gas and events have been compared.
+Testnet showed the same logs and gas within 36 units at funding (`docs/TESTNET.md`). Say "at funding": later steps differ.
 
 ## X thread
 

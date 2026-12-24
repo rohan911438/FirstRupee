@@ -27,7 +27,7 @@ Nobody in the app can read the warning list. A blocked order and a clean order r
 
 ## Measured compute
 
-Local FHE mock, worst case (a full warning list). A clean testnet order is recorded in [Testnet evidence](docs/TESTNET.md); worst-case testnet gas and latency are not measured.
+Local FHE mock, worst case (a full warning list). On testnet with two warnings, `fund` used about 1.06M gas and a scenario took 55 to 71 seconds ([Testnet evidence](docs/TESTNET.md)). The worst case is measured on the mock only.
 
 | `fund` | Measured | Limit per transaction |
 | --- | --- | --- |
@@ -41,7 +41,7 @@ Local FHE mock, worst case (a full warning list). A clean testnet order is recor
 | --- | --- | --- |
 | Use case | [Why this, and why Zama](docs/WHY.md) | Bank display test, seller interviews |
 | Who can decrypt | Table in [Architecture](docs/ARCHITECTURE.md): amounts to seller and buyer, fingerprints and warnings to no wallet | |
-| Works end to end | Three scenarios on the local mock; clean and mismatched orders on [BSC testnet](docs/TESTNET.md) | A warned order on testnet |
+| Works end to end | Three scenarios on the local mock; all three on [BSC testnet](docs/TESTNET.md) | |
 | UX | Web app with one-click scenarios, no wallet needed | Hosted link, user test |
 | Mainnet readiness | Internal audit (not independent), tests, threat table, known limits | Verified contracts, CI run |
 
@@ -57,4 +57,4 @@ Needs Node 22 or later.
 
 ## Status
 
-The two contracts are written and 27 tests pass on Zama's local mock. The contracts are deployed on BSC testnet: [escrow](https://testnet.bscscan.com/address/0x955171817d4a922445cc9de40955401a34a19156), [warning guard](https://testnet.bscscan.com/address/0x404897c0aa4b60f01051ac1028566f3b33291e26). **A clean order and a mismatched-payer order have completed on testnet** ([evidence](docs/TESTNET.md)); a warned order has not run there yet. A web app (`web/`) and a demo backend (`server/`) are written; neither is hosted yet. Testnet, mock tokens and synthetic data only. "FirstRupee" is a working name. Not affiliated with Binance. Not legal advice.
+The two contracts are written and 27 tests pass on Zama's local mock. The contracts are deployed on BSC testnet: [escrow](https://testnet.bscscan.com/address/0x955171817d4a922445cc9de40955401a34a19156), [warning guard](https://testnet.bscscan.com/address/0x404897c0aa4b60f01051ac1028566f3b33291e26). **Clean, warned and mismatched orders have completed on testnet** ([evidence](docs/TESTNET.md)). A web app (`web/`) and a demo backend (`server/`) are written; neither is hosted yet. Testnet, mock tokens and synthetic data only. "FirstRupee" is a working name. Not affiliated with Binance. Not legal advice.

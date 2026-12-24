@@ -48,4 +48,4 @@ Talk to sellers who have been frozen, then a bank officer and advocates. Stop if
 - [x] Compute measured on the mock
 - [x] CI workflow written (not yet run)
 - [ ] Rs 1 bank test
-- [ ] Testnet round trip
+- [x] Testnet round trip: clean, warned and mismatched orders

@@ -69,6 +69,10 @@ export function App() {
           health={health}
           busy={busy || order.busy || mode.kind === "checking"}
           ownOrderBusy={order.busy}
+          onReplayBoth={() => {
+            replay("clean");
+            replay("warned");
+          }}
           onRunBoth={() => {
             setPicked("warned");
             void run("clean", "warned");

@@ -6,8 +6,6 @@ import { TOKEN, UNDERLYING, artifact, publicClient, send, tokenAbi, underlyingAb
 
 const deployer = wallet("DEPLOYER");
 const sellers = ["SELLER_A", "SELLER_B", "SELLER_C"].map(wallet);
-// SELLER_C and the buyer pay for every demo run; top them up further before judging.
-const gasEach = parseEther("0.001");
 const file = new URL("../../server/deployments/bscTestnet.json", import.meta.url);
 const balanceOf = (who) => publicClient.getBalance({ address: who.account.address });
 
@@ -45,20 +43,18 @@ for (const seller of sellers) {
 }
 console.log("contracts ready");
 
-// Sellers and the buyer need their own gas for the demo orders.
+// SELLER_C and the buyer pay for every demo run, so they get far more than the two warning sellers.
+const targets = ["0.003", "0.003", "0.03", "0.03"].map((value) => parseEther(value));
 const people = [...sellers, wallet("BUYER")];
-const missing = [];
-for (const person of people) if ((await balanceOf(person)) < gasEach / 2n) missing.push(person);
-if (missing.length) {
-  const need = gasEach * BigInt(missing.length) + parseEther("0.0005");
-  if ((await balanceOf(deployer)) < need) {
-    console.log(`Add at least ${formatEther(need)} tBNB to the deployer, then rerun to finish the seller setup.`);
+for (const [i, person] of people.entries()) {
+  const have = await balanceOf(person);
+  if (have >= targets[i] / 2n) continue;
+  if ((await balanceOf(deployer)) < targets[i] - have + parseEther("0.0001")) {
+    console.log("Add more tBNB to the deployer, then rerun to finish the seller setup.");
     process.exit(0);
   }
-  for (const person of missing) {
-    const hash = await deployer.sendTransaction({ to: person.account.address, value: gasEach });
-    await publicClient.waitForTransactionReceipt({ hash });
-  }
+  const hash = await deployer.sendTransaction({ to: person.account.address, value: targets[i] - have });
+  await publicClient.waitForTransactionReceipt({ hash });
 }
 
 const erc20 = parseAbi(["function allowance(address owner, address spender) view returns (uint256)"]);

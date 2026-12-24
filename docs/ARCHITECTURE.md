@@ -1,6 +1,6 @@
 # Architecture
 
-Status: deployed on BSC testnet (escrow `0x955171817d4a922445cc9de40955401a34a19156`, guard `0x404897c0aa4b60f01051ac1028566f3b33291e26`). One clean order has run on testnet (see `docs/TESTNET.md`); everything else is tested on the local mock only. The testnet FHE executor (v0.6.0) includes the `isIn` function, which has not yet been run from these contracts.
+Status: deployed on BSC testnet (escrow `0x955171817d4a922445cc9de40955401a34a19156`, guard `0x404897c0aa4b60f01051ac1028566f3b33291e26`). Clean, warned and mismatched orders have run on testnet, including `FHE.isIn` (see `docs/TESTNET.md`).
 
 ## Measured so far
 
@@ -50,9 +50,9 @@ The one-click demo adds a backend that runs test wallets: it encrypts and decryp
 | Buyer pays against empty escrow | Buyer decrypts the locked amount first | A buyer who skips the check |
 | Stuck funds | Expiry, concede, release, arbiter | A false "paid" waits for the arbiter, who is trusted |
 
-## Not yet verified: gas
+## What funding reveals
 
-Blocked and clean orders run the same code and emit the same events. On the local mock they differ by about 40,000 gas, because the mock stores plaintext values on chain. The real executor stores only handles, but equal gas on testnet has not been measured. Do not claim the two look alike until it has.
+Blocked and clean orders run the same code. On testnet, one of each against the same warning list emitted the same 37 logs and used gas within 36 units (`docs/TESTNET.md`). Later steps are public and differ. The local mock cannot test this, because it stores plaintext values on chain.
 
 ## Main tests
 

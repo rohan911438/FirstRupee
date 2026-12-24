@@ -2,6 +2,7 @@ import { Ban, Lock, LockOpen } from "lucide-react";
 import { useState } from "react";
 import { txUrl, type Health } from "../api";
 import { SCENARIOS, type Run, type Scenario } from "../data";
+import { RECORDED_EXPLORER, recordedRun } from "../recorded";
 import { Elapsed } from "./DemoStage";
 
 function Twin({ name, run, open }: { name: string; run: Run | undefined; open: boolean }) {
@@ -55,9 +56,10 @@ interface Props {
   /** A step of "Try it yourself" is running. */
   ownOrderBusy: boolean;
   onRunBoth: () => void;
+  onReplayBoth: () => void;
 }
 
-export function Twins({ runs, health, busy, ownOrderBusy, onRunBoth }: Props) {
+export function Twins({ runs, health, busy, ownOrderBusy, onRunBoth, onReplayBoth }: Props) {
   const running = Object.values(runs).find((run) => run.status === "queued" || run.status === "running");
   const step = running?.steps.find((s) => s.state === "active")?.label;
   const clean = runs.clean?.result ? runs.clean : undefined;
@@ -68,15 +70,18 @@ export function Twins({ runs, health, busy, ownOrderBusy, onRunBoth }: Props) {
   // A new run of either order seals both cards again.
   if (want && !ready) setOpen(false);
 
-  const links = [clean, warned].map((run) => (run?.live ? txUrl(health, run.result?.fundTx) : undefined));
+  // Real results, whether from a live server or from the stored testnet runs.
+  const real = Boolean(clean?.live && warned?.live);
+  const explorer = clean?.recorded && warned?.recorded ? ({ explorer: RECORDED_EXPLORER } as Health) : health;
+  const links = [clean, warned].map((run) => (run?.live ? txUrl(explorer, run.result?.fundTx) : undefined));
 
   return (
     <section className="wrap section" aria-labelledby="twins-title">
-      <h2 id="twins-title">{health ? "What an outsider sees." : "What an outsider is meant to see."}</h2>
+      <h2 id="twins-title">{health || real ? "What an outsider sees." : "What an outsider is meant to see."}</h2>
       <p className="lede">
-        {health
+        {health || real
           ? "A clean order and a warned order, as an outsider sees them. Only the seller and buyer can decrypt the amount."
-          : "Simulated. Up to funding only; later steps differ. Not yet compared on testnet."}
+          : "Simulated. Up to funding only; later steps differ."}
       </p>
 
       <div className="twins">
@@ -101,6 +106,11 @@ export function Twins({ runs, health, busy, ownOrderBusy, onRunBoth }: Props) {
             {busy ? "A run is in progress" : "Run clean and warned"}
           </button>
         )}
+        {!health && !real && recordedRun("clean") && recordedRun("warned") && (
+          <button type="button" className="btn btn-quiet" onClick={onReplayBoth} disabled={busy}>
+            Show the real testnet runs
+          </button>
+        )}
         {!ready && running && (
           <p className="progress">
             {SCENARIOS[running.scenario].name}: {step ?? "waiting to start"}. <Elapsed key={running.startedAt} run={running} />
@@ -120,9 +130,9 @@ export function Twins({ runs, health, busy, ownOrderBusy, onRunBoth }: Props) {
       <p className="sr-only" aria-live="polite">
         {open ? `Clean order locked ${clean!.result!.locked}. Warned order locked ${warned!.result!.locked}.${clean!.live ? "" : " These are simulated values."}` : ""}
       </p>
-      {ready && clean!.live && warned!.live && (
+      {real && (
         <p className="same">
-          Up to funding: same calls, same events. Gas has not been compared.
+          Up to funding: same calls, same events. In our testnet run on 24 December the two fund transactions used 1,056,339 and 1,056,303 gas.
           {links[0] && links[1] && (
             <>
               {" "}

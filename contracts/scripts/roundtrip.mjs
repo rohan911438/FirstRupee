@@ -105,3 +105,4 @@ if (gap > 5_000n) console.log("WARNING: check whether this gas gap follows the v
 for (const t of timings) console.log(t.functionName.padEnd(10), `${t.ms}ms`, `gas ${t.gas}`, t.hash);
 console.log("compare on https://testnet.bscscan.com", { clean: clean.hash, warned: warned.hash });
 for (const sdk of sdks.values()) sdk.terminate();
+process.exit(0); // the relayer client keeps the process alive otherwise

@@ -1,45 +1,145 @@
 {
-  "mismatch": {
+  "clean": {
     "date": "24 December 2026",
-    "seconds": 68,
+    "seconds": 71,
     "steps": [
       {
         "id": "open",
         "actor": "seller",
         "label": "Open order with a hidden amount",
         "state": "done",
-        "txHash": "0x073cbd116020351466eee1c95924ff87c35c9c32b7ff3f230ea12a28cec714e7",
-        "ciphertext": "0x2e479edb9b10c10eeb7147e291409200b6c9e578690000000000000000610500"
+        "txHash": "0x4646a8a6a2beceff1c609013189848b45e7beb03c244b9a31a6d1900f26ba771",
+        "ciphertext": "0xabb35b8ec2058baca1723d02dcc251e95adb188a9b0000000000000000610500"
       },
       {
         "id": "accept",
         "actor": "buyer",
         "label": "Commit the paying account, encrypted",
         "state": "done",
-        "txHash": "0xa460781c570b1b347958a7f693e2aa72b96a235df81c70624ca8dd215a9e7a7f",
-        "ciphertext": "0x878c6cce4fcbcebbf88fcda524e31af3cd704b58b20000000000000000610600"
+        "txHash": "0x5f29c14b77c7d5b8627b04da7c0a4535d2e81983860d6abc6502eae9002648eb",
+        "ciphertext": "0xa0f05fb6feb65767e95f9bfab3bf8010f7293f49550000000000000000610600"
       },
       {
         "id": "fund",
         "actor": "seller",
         "label": "Enter what the bank shows, encrypted",
         "state": "done",
-        "txHash": "0xeaa422aed1647345fef4f8288703035ec59f2330efeb552d4f06466d061511d7",
-        "ciphertext": "0xc9f7669286dad7d9a05ad41efb304172133f35dec10000000000000000610600"
+        "txHash": "0xadf5f959bc80b2a651d9dd7bc1f947ce5f4a59ccea9c62d2872e2c2ce8f873d7",
+        "ciphertext": "0x098d61fefb4e4be53846efc163d634e23695e9b05c0000000000000000610600"
       },
       {
         "id": "confirm",
         "actor": "contract",
         "label": "Buyer decrypts what was locked",
         "state": "done",
-        "ciphertext": "0x4556c502ae6bb9ae8f691eb43b8412601210e68857ff00000000000000610500"
+        "ciphertext": "0x3e9da155244cdfcc9bd3bf2a4e2083ed3bbfbc1f17ff00000000000000610500"
+      },
+      {
+        "id": "paid",
+        "actor": "buyer",
+        "label": "Mark the order paid",
+        "state": "done",
+        "txHash": "0x6847fd2feebc9652b6fc4cf04187fc5d6365675a5e28c6729ea80bfa47878317"
+      },
+      {
+        "id": "release",
+        "actor": "seller",
+        "label": "Release to the buyer",
+        "state": "done",
+        "txHash": "0x7641a825a3d8a3b3b07ecfb967b0475219a5c2e43643934232817205eba808ef"
       }
     ],
     "result": {
-      "orderId": "2",
+      "orderId": "9",
+      "agreed": "500.00",
+      "locked": "500.00",
+      "fundTx": "0xadf5f959bc80b2a651d9dd7bc1f947ce5f4a59ccea9c62d2872e2c2ce8f873d7"
+    }
+  },
+  "warned": {
+    "date": "24 December 2026",
+    "seconds": 58,
+    "steps": [
+      {
+        "id": "open",
+        "actor": "seller",
+        "label": "Open order with a hidden amount",
+        "state": "done",
+        "txHash": "0x35e30a1aab4a27a46d0c8b0d51982fd53a4b73cd0048ccbe69bf0ddad9822e21",
+        "ciphertext": "0xf769a1aeddcb02da50d06ada49b69ae4312d9a14820000000000000000610500"
+      },
+      {
+        "id": "accept",
+        "actor": "buyer",
+        "label": "Commit the paying account, encrypted",
+        "state": "done",
+        "txHash": "0x166baac2550e7bb29cb9e4069d3f4e6f86272fd4a21a93fe794b3efad80b01d1",
+        "ciphertext": "0x164f594e3efc126fcfd23e6ec49f71eecd319d6a600000000000000000610600"
+      },
+      {
+        "id": "fund",
+        "actor": "seller",
+        "label": "Enter what the bank shows, encrypted",
+        "state": "done",
+        "txHash": "0xe9c8f459c4119405dd1521630c1cf794e44aaf74bca17474b2dc0231ea21223b",
+        "ciphertext": "0x230f6baa772b6eaa35048596e0049fe69eec6f1c190000000000000000610600"
+      },
+      {
+        "id": "confirm",
+        "actor": "contract",
+        "label": "Buyer decrypts what was locked",
+        "state": "done",
+        "ciphertext": "0x03539efe33ef86f9f5c1312ded48ddd3d396905a41ff00000000000000610500"
+      }
+    ],
+    "result": {
+      "orderId": "10",
       "agreed": "500.00",
       "locked": "0.00",
-      "fundTx": "0xeaa422aed1647345fef4f8288703035ec59f2330efeb552d4f06466d061511d7"
+      "fundTx": "0xe9c8f459c4119405dd1521630c1cf794e44aaf74bca17474b2dc0231ea21223b"
+    }
+  },
+  "mismatch": {
+    "date": "24 December 2026",
+    "seconds": 55,
+    "steps": [
+      {
+        "id": "open",
+        "actor": "seller",
+        "label": "Open order with a hidden amount",
+        "state": "done",
+        "txHash": "0x6ca0a0ec34f00c276e869bdec4e1550bb1b693d2eac6e2c83ca264e9669d408e",
+        "ciphertext": "0x93850206031df3e5ae6687cf0b6809c0fe527d08370000000000000000610500"
+      },
+      {
+        "id": "accept",
+        "actor": "buyer",
+        "label": "Commit the paying account, encrypted",
+        "state": "done",
+        "txHash": "0x99225b04e9c22e7600b6b022e7439c64f624b8361e4e50d9535c8ab31d59d7bd",
+        "ciphertext": "0xa40b4fd37d1143aa3113627ee73a135c30b031dacb0000000000000000610600"
+      },
+      {
+        "id": "fund",
+        "actor": "seller",
+        "label": "Enter what the bank shows, encrypted",
+        "state": "done",
+        "txHash": "0x140e443a7247d346574b964c15a008dde387fcd247d07fd26139117bd125848a",
+        "ciphertext": "0x95b63186f0e6f7b7d8641c1857cc3494b29b992dd50000000000000000610600"
+      },
+      {
+        "id": "confirm",
+        "actor": "contract",
+        "label": "Buyer decrypts what was locked",
+        "state": "done",
+        "ciphertext": "0x9e8ba12b67b268eaecac992084545658d4d8d7b9e7ff00000000000000610500"
+      }
+    ],
+    "result": {
+      "orderId": "11",
+      "agreed": "500.00",
+      "locked": "0.00",
+      "fundTx": "0x140e443a7247d346574b964c15a008dde387fcd247d07fd26139117bd125848a"
     }
   }
 }
