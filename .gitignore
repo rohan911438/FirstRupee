@@ -1,6 +1,7 @@
 # Local research (not published)
 reports/
 research_notes/
+prompts/
 
 # Local tool settings and secrets
 .claude/

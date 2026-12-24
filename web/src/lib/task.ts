@@ -25,13 +25,13 @@ const REVERTS: Record<string, string> = {
 export function explain(error: unknown): string {
   const code = (error as { code?: number })?.code;
   if (/not ready for decryption|readiness_check/i.test(`${(error as Error)?.message} ${((error as Error)?.cause as Error)?.message}`)) {
-    return "Zama's test network has not processed this value yet. Your order is safe. Try again in a few minutes.";
+    return "Zama's test network has not processed this value yet. It is usually seconds, but can be hours when that network is down. Your order is safe; reveal again later.";
   }
   if (error instanceof BaseError) {
     if (error.walk((e) => e instanceof UserRejectedRequestError || (e as { code?: number }).code === 4001)) {
       return "You rejected the request in your wallet. Nothing was sent.";
     }
-    if (error.walk((e) => e instanceof InsufficientFundsError)) return "Not enough tBNB for gas. Get test funds, then retry.";
+    if (error.walk((e) => e instanceof InsufficientFundsError)) return "This step needs a little tBNB for the network fee. Get some test gas, then retry.";
     const reverted = error.walk((e) => e instanceof ContractFunctionRevertedError) as ContractFunctionRevertedError | null;
     if (reverted) return REVERTS[reverted.data?.errorName ?? ""] ?? "The contract refused this step, so nothing was sent.";
     return `${error.shortMessage.replace(/\.$/, "")}. Retry when ready.`;

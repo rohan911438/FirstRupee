@@ -161,7 +161,8 @@ function Room({ id, order, refresh, stale }: { id: bigint; order: Order; refresh
   const plain = myTurnToType ? (validPayer(payer) ? spoken(payer) : undefined) : spoken(state === State.Opened ? botCommits : botSees);
 
   const needsSeller = me === "seller" && state === State.Accepted;
-  const setup = useSetup("seller", needsSeller);
+  const needsBuyer = me === "buyer" && state === State.Opened;
+  const setup = useSetup(needsBuyer ? "buyer" : "seller", needsSeller || needsBuyer);
   const [tooFew, setTooFew] = useState(false);
   // The log index can lag the order itself, so keep asking until it shows the current state.
   const [logged, setLogged] = useState<number>();
@@ -344,6 +345,7 @@ function Room({ id, order, refresh, stale }: { id: bigint; order: Order; refresh
         <>
           <p>Name the account you will pay from. Only an encrypted fingerprint leaves this browser.</p>
           <PayerFields value={payer} onChange={setTyped} presets={PRESETS} disabled={busy} />
+          {setup.data && !setup.gasOk && <Checklist setup={setup} primary={false} />}
           <Button variant="primary" onClick={commit} loading={busy} disabled={payerValue === undefined}>
             Commit this account
           </Button>

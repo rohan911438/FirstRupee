@@ -35,7 +35,8 @@ export function useSetup(role: Role, enabled = true) {
     : undefined;
   const { data, failed, refresh } = usePoll(load, `setup:${account}`, 8000);
   const gasOk = !!data && data.gas >= MIN_GAS[role];
-  const ready = !!data && gasOk && (role === "buyer" || (data.joined && data.tokens && data.approved));
+  // A buyer may bring tBNB from anywhere, or later: only their own transactions need it.
+  const ready = !!data && (role === "buyer" || (gasOk && data.joined && data.tokens && data.approved));
   return { role, data, failed, gasOk, ready, refresh };
 }
 
@@ -45,6 +46,8 @@ interface Row {
   id: string;
   label: string;
   done: boolean;
+  /** Shown and offered, but never blocks the next step. */
+  optional?: boolean;
   detail: string;
   action?: { label: string; run: () => void };
   extra?: React.ReactNode;
@@ -111,13 +114,14 @@ export function Checklist({ setup, primary = true, topUp = false }: { setup: Set
     },
     {
       id: "gas",
-      label: "Test gas",
+      label: role === "buyer" ? "Test gas (optional)" : "Test gas",
       done: setup.gasOk,
-      detail: data ? `${(Number(data.gas) / 1e18).toFixed(4)} tBNB in your wallet.` : "tBNB pays the testnet fees.",
+      optional: role === "buyer",
+      detail: `${data ? `${(Number(data.gas) / 1e18).toFixed(4)} tBNB in your wallet.` : "tBNB pays the testnet fees. It is free."}${role === "buyer" && !setup.gasOk ? " You need a little to commit your account." : ""}`,
       action: serverUp ? { label: "Get test funds", run: requestFunds } : undefined,
       extra: !setup.gasOk && account && (
         <p className="hint">
-          Or use the <a href={FAUCET} target="_blank" rel="noreferrer">BNB Chain faucet</a>.
+          Any BSC testnet tBNB works, for example from the <a href={FAUCET} target="_blank" rel="noreferrer">BNB Chain faucet</a>.
         </p>
       ),
     },
@@ -159,20 +163,22 @@ export function Checklist({ setup, primary = true, topUp = false }: { setup: Set
     );
   }
 
-  const next = rows.find((row) => !row.done)?.id;
+  const next = rows.find((row) => !row.done && !row.optional)?.id;
+  const onChain = !!account && !wallet.wrongChain;
+  const open = (row: Row) => row.id === next || (!!row.optional && !row.done && onChain);
   return (
     <div>
       <ol className="checklist">
         {rows.map((row) => (
           <li key={row.id} className={row.done ? "is-done" : undefined}>
-            {row.done ? <Check className="tick" size={20} aria-label="Done" /> : <Circle className="todo" size={20} aria-label="Needed" />}
+            {row.done ? <Check className="tick" size={20} aria-label="Done" /> : <Circle className="todo" size={20} aria-label={row.optional ? "Optional" : "Needed"} />}
             <div className="row-body">
               <strong>{row.label}</strong>
               <span className="hint">{row.detail}</span>
-              {row.id === next && row.extra}
+              {open(row) && row.extra}
             </div>
-            {row.id === next && row.action && (
-              <Button variant={primary ? "primary" : "secondary"} onClick={row.action.run} loading={task.busy || (wallet.busy && !account)}>
+            {open(row) && row.action && (
+              <Button variant={primary && !row.optional ? "primary" : "secondary"} onClick={row.action.run} loading={task.busy || (wallet.busy && !account)}>
                 {row.action.label}
               </Button>
             )}

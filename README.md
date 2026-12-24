@@ -74,7 +74,6 @@ Full list in [Solution](docs/SOLUTION.md). A real launch also needs legal advice
 | `server/` | Test funds and the counterparty bot; it never sees a value ([notes](server/README.md)) |
 | `web/` | React app: wallet, in-browser encryption and decryption, order room ([notes](web/README.md)) |
 | `docs/` | [Problem](docs/PROBLEM.md), [Why](docs/WHY.md), [Solution](docs/SOLUTION.md), [Architecture](docs/ARCHITECTURE.md), [Testnet](docs/TESTNET.md), [Roadmap](docs/ROADMAP.md), [Submission](docs/SUBMISSION.md) |
-| `prompts/` | Staged build prompts and their [status](prompts/STATUS.md) |
 
 ## Run it
 

@@ -33,6 +33,10 @@ One laptop: first proof 29 to 50 s, later proofs 15 to 17 s, decryption call 4 t
 
 Earlier versions ran the trade from a server. A release audit of those found two gaps (a removed seller could query warnings through older orders; a buyer could avoid a report by not marking paid), both fixed in the current contracts.
 
+## Zama testnet delay seen on 24 December 2026
+
+Orders funded up to 08:41 UTC decrypt in about 5 seconds. Values computed on chain from 11:57 UTC on did not become decryptable while we were testing (last check about 13:00 UTC): the relayer answers `readiness_check_timed_out: Ciphertext not ready for decryption`. Fresh encrypted inputs still decrypt. A plain `wrap` of Zama's cUSDCMock to a new address, [0x9b74d5c7](https://testnet.bscscan.com/tx/0x9b74d5c7b8df66ed1f62a8cdbaab4d52dde33ff88effa9b646ca729289e0c233), is stuck in the same way and uses none of our contracts. Affected orders stay safe on chain and can be revealed once the network catches up.
+
 ## Not yet run
 
 - A manual session with MetaMask or a mobile wallet
