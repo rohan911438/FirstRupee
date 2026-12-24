@@ -1,5 +1,5 @@
 import { Ban, Lock } from "lucide-react";
-import { useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { AMOUNT, SCENARIOS, type Run, type Scenario } from "../data";
 
 const query = "(max-width: 767px)";
@@ -70,16 +70,23 @@ function BuyerSlip({ scenario, run }: { scenario: Scenario; run: Run | undefined
 
 const TABS = ["Seller", "Buyer"] as const;
 
-export function Slips({ scenario, run }: { scenario: Scenario; run: Run | undefined }) {
+interface PairProps {
+  /** Keeps tab and panel ids unique when the pair appears twice. */
+  idPrefix: string;
+  panels: [seller: ReactNode, buyer: ReactNode];
+  tab: number;
+  onTab: (tab: number) => void;
+}
+
+/** Two slips side by side; tabs on phones. */
+export function SlipPair({ idPrefix, panels, tab, onTab }: PairProps) {
   const narrow = useSyncExternalStore(subscribe, () => window.matchMedia(query).matches);
-  const [tab, setTab] = useState(0);
-  const panels = [<SellerSlip scenario={scenario} run={run} />, <BuyerSlip scenario={scenario} run={run} />];
 
   function onKey(event: KeyboardEvent<HTMLDivElement>) {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
     event.preventDefault();
     const next = event.key === "Home" ? 0 : event.key === "End" ? 1 : 1 - tab;
-    setTab(next);
+    onTab(next);
     event.currentTarget.querySelectorAll("button")[next].focus();
   }
 
@@ -92,11 +99,11 @@ export function Slips({ scenario, run }: { scenario: Scenario; run: Run | undefi
               key={name}
               type="button"
               role="tab"
-              id={`tab-${name}`}
-              aria-controls={`panel-${name}`}
+              id={`${idPrefix}tab-${name}`}
+              aria-controls={`${idPrefix}panel-${name}`}
               aria-selected={tab === i}
               tabIndex={tab === i ? 0 : -1}
-              onClick={() => setTab(i)}
+              onClick={() => onTab(i)}
             >
               {name}
             </button>
@@ -106,15 +113,27 @@ export function Slips({ scenario, run }: { scenario: Scenario; run: Run | undefi
       {TABS.map((name, i) => (
         <section
           key={name}
-          id={`panel-${name}`}
+          id={`${idPrefix}panel-${name}`}
           className="slip"
           hidden={narrow && tab !== i}
           role={narrow ? "tabpanel" : undefined}
-          aria-labelledby={narrow ? `tab-${name}` : undefined}
+          aria-labelledby={narrow ? `${idPrefix}tab-${name}` : undefined}
         >
           {panels[i]}
         </section>
       ))}
     </div>
+  );
+}
+
+export function Slips({ scenario, run }: { scenario: Scenario; run: Run | undefined }) {
+  const [tab, setTab] = useState(0);
+  return (
+    <SlipPair
+      idPrefix=""
+      panels={[<SellerSlip scenario={scenario} run={run} />, <BuyerSlip scenario={scenario} run={run} />]}
+      tab={tab}
+      onTab={setTab}
+    />
   );
 }

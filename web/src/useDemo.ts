@@ -11,7 +11,7 @@ const POLL_MS = 1500;
 const MAX_POLL_FAILURES = 4;
 const MAX_RUN_MS = 10 * 60_000;
 
-const sleep = (ms: number, signal: AbortSignal) =>
+export const sleep = (ms: number, signal: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
     const timer = setTimeout(resolve, ms);
     signal.addEventListener("abort", () => {
@@ -41,8 +41,10 @@ async function simulate(scenario: Scenario, signal: AbortSignal, update: (patch:
   update({ status: "done", steps: [...steps], result: { orderId: "", agreed: AMOUNT, locked, fundTx: "" }, endedAt: Date.now() });
 }
 
-async function follow(scenario: Scenario, signal: AbortSignal, update: (patch: Partial<Run>) => void) {
-  const { runId } = await startRun(scenario, signal);
+type ServerRun = Awaited<ReturnType<typeof getRun>>;
+
+/** Polls one server run until it is done or failed. Throws if it cannot be read. */
+export async function pollRun(runId: string, signal: AbortSignal, progress: (run: ServerRun) => void): Promise<ServerRun> {
   const deadline = Date.now() + MAX_RUN_MS;
   let failures = 0;
   while (Date.now() < deadline) {
@@ -55,16 +57,20 @@ async function follow(scenario: Scenario, signal: AbortSignal, update: (patch: P
       if (++failures >= MAX_POLL_FAILURES) throw error;
       continue;
     }
-    const { status, steps, result, error } = next;
-    if (status === "error") return update({ status, steps, error: error ?? "The run did not finish.", endedAt: Date.now() });
-    if (status === "done") {
-      // Only the two known amounts count as an answer. Anything else is "not checked".
-      if (result?.locked !== AMOUNT && result?.locked !== "0.00") throw new Error("The server finished without a readable result.");
-      return update({ status, steps, result, endedAt: Date.now() });
-    }
-    update({ status, steps });
+    if (!Array.isArray(next.steps)) throw new Error("The server sent an unreadable run.");
+    if (next.status === "done" || next.status === "error") return next;
+    progress(next);
   }
   throw new Error("The run took too long.");
+}
+
+async function follow(scenario: Scenario, signal: AbortSignal, update: (patch: Partial<Run>) => void) {
+  const { runId } = await startRun(scenario, signal);
+  const { status, steps, result, error } = await pollRun(runId, signal, ({ status, steps }) => update({ status, steps }));
+  if (status === "error") return update({ status, steps, error: error ?? "The run did not finish.", endedAt: Date.now() });
+  // Only the two known amounts count as an answer. Anything else is "not checked".
+  if (result?.locked !== AMOUNT && result?.locked !== "0.00") throw new Error("The server finished without a readable result.");
+  update({ status, steps, result, endedAt: Date.now() });
 }
 
 export function useDemo() {

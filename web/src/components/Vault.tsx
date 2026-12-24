@@ -1,22 +1,34 @@
 import { ExternalLink } from "lucide-react";
+import { useId } from "react";
 import { txUrl, type Health } from "../api";
 import { CALLS, short, type Run } from "../data";
 
-export function Vault({ run, health }: { run: Run | undefined; health: Health | undefined }) {
+interface Props {
+  run: (Pick<Run, "live" | "steps"> & { result?: { orderId: string } }) | undefined;
+  health: Health | undefined;
+  title?: string;
+  empty?: string;
+}
+
+export function Vault({ run, health, title = "What the chain saw", empty = "No transactions yet. Run a scenario to fill this ledger." }: Props) {
+  const titleId = useId();
   const simulated = run ? !run.live : !health;
   const rows = run?.steps.filter((step) => step.state === "done" && CALLS[step.id]) ?? [];
   const lockedHandle = run?.steps.find((step) => step.id === "confirm")?.ciphertext;
 
   return (
-    <section className="vault" aria-labelledby="vault-title">
-      <h3 id="vault-title">What the chain saw{simulated && " (simulated preview)"}</h3>
+    <section className="vault" aria-labelledby={titleId}>
+      <h3 id={titleId}>
+        {title}
+        {simulated && " (simulated preview)"}
+      </h3>
       <p className="vault-note">
         {simulated
           ? "The calls and events the contract code would produce. Nothing was sent, so there are no hashes or handles."
           : "Function calls and public events. Amounts and payer fingerprints appear only as encrypted handles."}
       </p>
       {rows.length === 0 ? (
-        <p className="vault-empty">No transactions yet. Run a scenario to fill this ledger.</p>
+        <p className="vault-empty">{empty}</p>
       ) : (
         <div className="scroll">
           <table className="ledger" role="table">

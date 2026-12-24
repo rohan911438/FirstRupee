@@ -20,12 +20,12 @@ Checked against the code on 24 December 2026. **Done** means it was run; **Writt
 | Verify on BscScan | Waiting: publishes the source, needs a yes |
 | Record transaction links and latency | Waiting for the orders |
 
-## 03 Web app: partly done
+## 03 Web app: built, not run on testnet
 
 | Item | State |
 | --- | --- |
-| Seller actions: open, type the alert, release, report | **Missing** |
-| Buyer actions: commit account, confirm lock before payment details | **Missing** |
+| Seller actions: open, type the alert, release, report | Built; browser-checked against a stand-in chain |
+| Buyer actions: commit account, confirm lock before payment details | Built; browser-checked against a stand-in chain |
 | Observer view | Written |
 | Three one-click scenarios | Written; live mode never run against testnet |
 | Banner, errors read "not checked", keyboard, contrast | Checked in headless Edge |

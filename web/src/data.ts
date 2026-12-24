@@ -61,6 +61,7 @@ export const CALLS: Record<string, { fn: string; event: string; wallet: "seller"
   fund: { fn: "fund", event: "StateChanged: Funded", wallet: "seller" },
   paid: { fn: "markPaid", event: "StateChanged: Paid", wallet: "buyer" },
   release: { fn: "release", event: "StateChanged: Released", wallet: "seller" },
+  report: { fn: "report", event: "Reported", wallet: "seller" },
 };
 
 export const short = (value: string) => (value.length > 16 ? `${value.slice(0, 8)}…${value.slice(-4)}` : value);

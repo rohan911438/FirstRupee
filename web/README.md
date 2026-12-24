@@ -11,6 +11,8 @@ Set `VITE_API_URL` to the backend URL (see `.env.example`). Unset, or with a bac
 
 Vercel: set the project Root Directory to `web` and add `VITE_API_URL`. Set the backend's `WEB_ORIGIN` to the Vercel URL.
 
+"Try it yourself" lets one person play seller and buyer through `POST /api/orders`. In Preview mode the lock rule is imitated in the browser and labelled simulated. Use made-up names only.
+
 ## Third-party assets
 
 | Asset | License |

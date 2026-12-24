@@ -35,7 +35,7 @@ export function createApp({
   origin = "*",
   dailyLimit = 100,
   maxQueued = 5,
-  cooldownMs = 20_000,
+  cooldownMs = 8_000,
   runTimeoutMs = 180_000,
   actions,
   orderTtlMs = 15 * 60_000,
@@ -100,7 +100,7 @@ export function createApp({
   };
 
   /** Runs one interactive action. A failed action ends the order. */
-  function perform(order, ids, work) {
+  function perform(order, ids, work, fatal = true) {
     order.busy = true;
     return enqueue(
       "custom",
@@ -109,7 +109,7 @@ export function createApp({
         try {
           return await work(onStep, signal);
         } catch (error) {
-          order.stage = "failed";
+          if (fatal) order.stage = "failed";
           throw error;
         }
       },
@@ -156,7 +156,8 @@ export function createApp({
       if (action === "report") order.reported = true;
       else order.stage = action === "paid" ? "paid" : "released";
       return { result: { orderId: String(order.chainId), agreed: actions.agreed, locked: order.locked } };
-    });
+      // A warning is optional: the seller holds at most 10, and a refused one must not end the order.
+    }, action !== "report");
     return { runId: entry.runId };
   }
 

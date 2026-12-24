@@ -6,7 +6,7 @@ import { Slips } from "./Slips";
 import { StepRail, stopped } from "./StepRail";
 import { Vault } from "./Vault";
 
-function Elapsed({ run }: { run: Run }) {
+export function Elapsed({ run }: { run: Pick<Run, "startedAt" | "endedAt"> }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (run.endedAt) return;
@@ -37,12 +37,14 @@ interface Props {
   mode: Mode;
   run: Run | undefined;
   busy: boolean;
+  /** A request from "Try it yourself" is running. */
+  blocked: boolean;
   scenario: Scenario;
   onPick: (scenario: Scenario) => void;
   onRun: (scenario: Scenario) => void;
 }
 
-export function DemoStage({ mode, run, busy, scenario, onPick, onRun }: Props) {
+export function DemoStage({ mode, run, busy, blocked, scenario, onPick, onRun }: Props) {
   const health = mode.kind === "live" ? mode.health : undefined;
   const failed = run?.status === "error";
 
@@ -60,7 +62,7 @@ export function DemoStage({ mode, run, busy, scenario, onPick, onRun }: Props) {
           onRun(scenario);
         }}
       >
-        <fieldset disabled={busy}>
+        <fieldset disabled={busy || blocked}>
           <legend className="sr-only">Scenario</legend>
           {SCENARIO_IDS.map((id) => (
             <label key={id} className="choice">
@@ -70,11 +72,12 @@ export function DemoStage({ mode, run, busy, scenario, onPick, onRun }: Props) {
             </label>
           ))}
         </fieldset>
-        <button type="submit" className="btn btn-primary" disabled={busy || mode.kind === "checking"} aria-busy={busy}>
+        <button type="submit" className="btn btn-primary" disabled={busy || blocked || mode.kind === "checking"} aria-busy={busy}>
           {failed ? <RotateCcw aria-hidden="true" size={20} strokeWidth={1.5} /> : <Play aria-hidden="true" size={20} strokeWidth={1.5} />}
           {busy ? "Running" : mode.kind === "checking" ? "Checking server" : failed ? "Run again" : "Run"}
         </button>
       </form>
+      {blocked && <p className="muted">Waiting for your own order, further down, to finish its step.</p>}
 
       <p className={`status ${failed || stopped(run) ? "stop" : ""}`} role="status" aria-live="polite">
         {sentence(run, mode)}

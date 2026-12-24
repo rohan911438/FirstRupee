@@ -135,6 +135,20 @@ test("an abandoned funded order gives the tokens back", async () => {
   assert.equal(returned, 7n);
 });
 
+test("a refused warning leaves the order open for release", async () => {
+  const refuse = async () => {
+    throw new Error("EntryLimit");
+  };
+  const base = await serve({ actions: fake({ report: refuse }), cooldownMs: 0 });
+  const { orderId } = await send(base, "/api/orders", { payer });
+  await settle();
+  for (const [name, body] of [["fund", { payer }], ["paid", {}], ["report", {}]]) {
+    await send(base, `/api/orders/${orderId}/${name}`, body);
+    await settle();
+  }
+  assert.equal((await send(base, `/api/orders/${orderId}/release`, {})).status, 202);
+});
+
 test("caps runs per day", async () => {
   const base = await serve({ cooldownMs: 0, dailyLimit: 1, run: async () => ({ result: {} }) });
   assert.equal((await post(base, '{"scenario":"clean"}')).status, 202);

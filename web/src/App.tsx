@@ -3,14 +3,17 @@ import { Access } from "./components/Access";
 import { DemoStage } from "./components/DemoStage";
 import { Hero } from "./components/Hero";
 import { Limits } from "./components/Limits";
+import { TryIt } from "./components/TryIt";
 import { Twins } from "./components/Twins";
 import type { Scenario } from "./data";
 import { useDemo } from "./useDemo";
+import { useOrder } from "./useOrder";
 
 export function App() {
   const { mode, runs, current, busy, run, checkHealth } = useDemo();
   const [picked, setPicked] = useState<Scenario>("clean");
   const health = mode.kind === "live" ? mode.health : undefined;
+  const order = useOrder(mode.kind === "live");
   // While a run is in progress the stage follows it.
   const scenario = busy && current ? current : picked;
 
@@ -31,7 +34,15 @@ export function App() {
           <p className="preview">
             <strong>Preview: simulated, nothing is sent to any chain.</strong> {mode.reason}{" "}
             {import.meta.env.VITE_API_URL && (
-              <button type="button" className="link" onClick={() => void checkHealth()} disabled={busy}>
+              <button
+                type="button"
+                className="link"
+                onClick={() => {
+                  order.reset();
+                  void checkHealth();
+                }}
+                disabled={busy || order.busy}
+              >
                 Check again
               </button>
             )}
@@ -44,14 +55,16 @@ export function App() {
           mode={mode}
           run={runs[scenario]}
           busy={busy}
+          blocked={order.busy}
           scenario={scenario}
           onPick={setPicked}
           onRun={(id) => void run(id)}
         />
+        <TryIt mode={mode} order={order} blocked={busy || mode.kind === "checking"} />
         <Twins
           runs={runs}
           health={health}
-          busy={busy || mode.kind === "checking"}
+          busy={busy || order.busy || mode.kind === "checking"}
           onRunBoth={() => {
             setPicked("warned");
             void run("clean", "warned");
