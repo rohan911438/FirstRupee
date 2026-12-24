@@ -18,19 +18,21 @@ export const SCENARIOS = {
 
 export const money = (units) => (Number(units) / 1e6).toFixed(2);
 
+async function tracked(onStep, id, work) {
+  onStep(id, { state: "active" });
+  try {
+    const done = await work();
+    onStep(id, { state: "done", ...done });
+  } catch (error) {
+    onStep(id, { state: "failed" });
+    throw error;
+  }
+}
+
 export function createFlow(env) {
   /** Opens, accepts and funds one order, reporting progress through `onStep`. */
   async function placeOrder(seller, { declared, seen }, amount, onStep = () => {}) {
-    async function step(id, work) {
-      onStep(id, { state: "active" });
-      try {
-        const done = await work();
-        onStep(id, { state: "done", ...done });
-      } catch (error) {
-        onStep(id, { state: "failed" });
-        throw error;
-      }
-    }
+    const step = (id, work) => tracked(onStep, id, work);
 
     let orderId, openBlock, fundTx, locked;
     await step("open", async () => {
@@ -106,5 +108,59 @@ export function createFlow(env) {
     return { result: { orderId: String(orderId), agreed: money(AMOUNT), locked: money(locked), fundTx } };
   }
 
-  return { placeOrder, warn, runScenario };
+  // The same order, one button at a time, for the interactive seller and buyer views.
+
+  /** Seller opens, buyer commits the account they will pay from. */
+  async function begin(payer, onStep) {
+    let orderId;
+    await tracked(onStep, "open", async () => {
+      const sum = await env.encrypt("SELLER_C", "euint64", AMOUNT);
+      const sent = await env.send("SELLER_C", "openOrder", [env.buyer, sum.handle, sum.proof]);
+      orderId = sent.orderId;
+      return { txHash: sent.hash, ciphertext: sum.handle };
+    });
+    await tracked(onStep, "accept", async () => {
+      const key = await env.encrypt("BUYER", "euint128", payer);
+      const { hash } = await env.send("BUYER", "accept", [orderId, key.handle, key.proof]);
+      return { txHash: hash, ciphertext: key.handle };
+    });
+    return { orderId };
+  }
+
+  /** Seller enters what the bank shows. The buyer then decrypts what was locked. */
+  async function fund(orderId, payer, onStep) {
+    let fundTx, locked;
+    await tracked(onStep, "fund", async () => {
+      const key = await env.encrypt("SELLER_C", "euint128", payer);
+      fundTx = (await env.send("SELLER_C", "fund", [orderId, key.handle, key.proof])).hash;
+      return { txHash: fundTx, ciphertext: key.handle };
+    });
+    try {
+      await tracked(onStep, "confirm", async () => {
+        const order = await funded(orderId);
+        locked = await env.decrypt("BUYER", order.locked);
+        if (locked !== AMOUNT && locked !== 0n) throw new Error("Unexpected locked amount");
+        return { ciphertext: order.locked };
+      });
+    } catch (error) {
+      await giveBack(orderId);
+      throw error;
+    }
+    return { locked, fundTx };
+  }
+
+  const act = (role, fn, id) => async (orderId, onStep) =>
+    tracked(onStep, id, async () => ({ txHash: (await env.send(role, fn, [orderId])).hash }));
+
+  return {
+    placeOrder,
+    warn,
+    runScenario,
+    begin,
+    fund,
+    paid: act("BUYER", "markPaid", "paid"),
+    release: act("SELLER_C", "release", "release"),
+    report: act("SELLER_C", "report", "report"),
+    giveBack,
+  };
 }

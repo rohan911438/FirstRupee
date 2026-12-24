@@ -1,6 +1,7 @@
 import { createApp } from "./app.mjs";
 import { chain, deployment, explorer, fundSeller, gasBalance, missingKeys, network, testnetEnv } from "./chain.mjs";
-import { AMOUNT, SCENARIOS, createFlow } from "./flow.mjs";
+import { AMOUNT, SCENARIOS, createFlow, money } from "./flow.mjs";
+import { fingerprint } from "./fingerprint.mjs";
 
 // Enough gas for one more run. Refreshed in the background so /api/health stays fast.
 const MIN_GAS = 500_000_000_000_000n; // 0.0005 tBNB
@@ -25,8 +26,25 @@ function health() {
   return { ...base, ready: true };
 }
 
+// Interactive views. The typed synthetic payer is hashed at once and never stored or logged.
+const flow = (signal) => createFlow(testnetEnv(signal));
+const key = (payer) => fingerprint(payer.name, payer.digits);
+const actions = {
+  agreed: money(AMOUNT),
+  begin: (payer, onStep, signal) => flow(signal).begin(key(payer), onStep),
+  async fund(orderId, payer, onStep, signal) {
+    const { locked, fundTx } = await flow(signal).fund(orderId, key(payer), onStep);
+    return { locked: money(locked), fundTx };
+  },
+  paid: (orderId, onStep, signal) => flow(signal).paid(orderId, onStep),
+  release: (orderId, onStep, signal) => flow(signal).release(orderId, onStep),
+  report: (orderId, onStep, signal) => flow(signal).report(orderId, onStep),
+  giveBack: (orderId) => flow().giveBack(orderId),
+};
+
 const port = Number(process.env.PORT || 8787);
 createApp({
+  actions,
   health,
   scenarios: Object.keys(SCENARIOS),
   run: (scenario, onStep, signal) => createFlow(testnetEnv(signal)).runScenario(scenario, onStep),

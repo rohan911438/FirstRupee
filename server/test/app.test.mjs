@@ -80,6 +80,61 @@ test("a hung run times out and the queue moves on", async () => {
   assert.equal((await (await fetch(`${base}/api/runs/${second.runId}`)).json()).status, "done");
 });
 
+const fake = (over = {}) => ({
+  agreed: "500.00",
+  begin: async () => ({ orderId: 7n }),
+  fund: async () => ({ locked: "500.00", fundTx: "0x1" }),
+  paid: async () => {},
+  release: async () => {},
+  report: async () => {},
+  giveBack: async () => {},
+  ...over,
+});
+const send = async (base, path, body) => {
+  const response = await fetch(`${base}${path}`, {
+    method: "POST",
+    body: JSON.stringify(body),
+    headers: { "content-type": "application/json" },
+  });
+  return { status: response.status, ...(await response.json()) };
+};
+const payer = { name: "Asha Verma", digits: "3210" };
+
+test("an interactive order runs its steps only in order", async () => {
+  const base = await serve({ actions: fake(), cooldownMs: 0 });
+  const { orderId } = await send(base, "/api/orders", { payer });
+  await settle();
+  const step = (name, body = {}) => send(base, `/api/orders/${orderId}/${name}`, body);
+  assert.equal((await step("release")).status, 409);
+  assert.equal((await step("fund", { payer: { name: "x", digits: "12345678" } })).status, 400);
+  for (const [name, body] of [["fund", { payer }], ["paid"], ["report"], ["release"]]) {
+    assert.equal((await step(name, body)).status, 202, name);
+    await settle();
+  }
+  assert.equal((await step("release")).status, 409);
+});
+
+test("a blocked order cannot be marked paid, and unknown orders are refused", async () => {
+  const base = await serve({ actions: fake({ fund: async () => ({ locked: "0.00", fundTx: "0x1" }) }), cooldownMs: 0 });
+  const { orderId } = await send(base, "/api/orders", { payer });
+  await settle();
+  await send(base, `/api/orders/${orderId}/fund`, { payer });
+  await settle();
+  assert.equal((await send(base, `/api/orders/${orderId}/paid`, {})).status, 409);
+  const unknown = "00000000-0000-0000-0000-000000000000";
+  assert.equal((await send(base, `/api/orders/${unknown}/paid`, {})).status, 404);
+});
+
+test("an abandoned funded order gives the tokens back", async () => {
+  let returned;
+  const base = await serve({ actions: fake({ giveBack: async (id) => (returned = id) }), cooldownMs: 0, orderTtlMs: 60 });
+  const { orderId } = await send(base, "/api/orders", { payer });
+  await settle();
+  await send(base, `/api/orders/${orderId}/fund`, { payer });
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  assert.equal(returned, 7n);
+});
+
 test("caps runs per day", async () => {
   const base = await serve({ cooldownMs: 0, dailyLimit: 1, run: async () => ({ result: {} }) });
   assert.equal((await post(base, '{"scenario":"clean"}')).status, 202);

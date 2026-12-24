@@ -9,7 +9,23 @@ const LABELS = {
   confirm: ["contract", "Buyer decrypts what was locked"],
   paid: ["buyer", "Mark the order paid"],
   release: ["seller", "Release to the buyer"],
+  report: ["seller", "Warn other sellers about this payer"],
 };
+
+// What each interactive action needs, and the steps it runs.
+const ACTIONS = {
+  fund: { steps: ["fund", "confirm"], allowed: (order) => order.stage === "accepted" },
+  paid: { steps: ["paid"], allowed: (order) => order.stage === "funded" && order.locked !== "0.00" },
+  release: { steps: ["release"], allowed: (order) => order.stage === "paid" },
+  report: { steps: ["report"], allowed: (order) => order.stage === "paid" && !order.reported },
+};
+
+/** Synthetic payer: a name and the last four digits, nothing longer. */
+const isPayer = (payer) =>
+  typeof payer?.name === "string" &&
+  /^[A-Za-z][A-Za-z .]{1,39}$/.test(payer.name) &&
+  typeof payer.digits === "string" &&
+  /^\d{4}$/.test(payer.digits);
 
 export function createApp({
   health,
@@ -21,7 +37,11 @@ export function createApp({
   maxQueued = 5,
   cooldownMs = 20_000,
   runTimeoutMs = 180_000,
+  actions,
+  orderTtlMs = 15 * 60_000,
 }) {
+  // Interactive orders. The random id is the only way to act on one.
+  const orders = new Map();
   const runs = new Map();
   const lastRun = new Map();
   const perDay = Number.isFinite(dailyLimit) && dailyLimit >= 0 ? dailyLimit : 100;
@@ -31,8 +51,7 @@ export function createApp({
   let day = "";
   let today = 0;
 
-  function start(scenario) {
-    const ids = scenario === "clean" ? ["open", "accept", "fund", "confirm", "paid", "release"] : ["open", "accept", "fund", "confirm"];
+  function enqueue(scenario, ids, work, after) {
     const entry = {
       runId: randomUUID(),
       scenario,
@@ -56,8 +75,8 @@ export function createApp({
         }, runTimeoutMs);
       });
       try {
-        const work = run(scenario, (id, patch) => Object.assign(entry.steps.find((s) => s.id === id), patch), controller.signal);
-        const { result } = await Promise.race([work, expired]);
+        const onStep = (id, patch) => Object.assign(entry.steps.find((s) => s.id === id), patch);
+        const { result } = await Promise.race([work(onStep, controller.signal), expired]);
         entry.result = result;
         entry.status = "done";
       } catch (error) {
@@ -69,10 +88,110 @@ export function createApp({
         clearTimeout(timer);
       }
       // Runs after success and failure alike, so the demo seller never drains.
-      await afterRun(scenario).catch((error) => console.error("replenish failed:", error.shortMessage ?? error.message));
+      await after(entry).catch((error) => console.error("replenish failed:", error.shortMessage ?? error.message));
       waiting--;
     });
     return entry;
+  }
+
+  const start = (scenario) => {
+    const ids = scenario === "clean" ? ["open", "accept", "fund", "confirm", "paid", "release"] : ["open", "accept", "fund", "confirm"];
+    return enqueue(scenario, ids, (onStep, signal) => run(scenario, onStep, signal), () => afterRun(scenario));
+  };
+
+  /** Runs one interactive action. A failed action ends the order. */
+  function perform(order, ids, work) {
+    order.busy = true;
+    return enqueue(
+      "custom",
+      ids,
+      async (onStep, signal) => {
+        try {
+          return await work(onStep, signal);
+        } catch (error) {
+          order.stage = "failed";
+          throw error;
+        }
+      },
+      async () => {
+        order.busy = false;
+        await afterRun(order.stage === "released" ? "clean" : "custom");
+      },
+    );
+  }
+
+  // Abandoned orders return their tokens to the demo seller.
+  function expire(id) {
+    const order = orders.get(id);
+    if (!order) return;
+    if (order.busy) return void setTimeout(() => expire(id), orderTtlMs).unref();
+    orders.delete(id);
+    if (order.locked && order.locked !== "0.00" && order.stage !== "released") {
+      queue = queue.then(() => actions.giveBack(order.chainId).catch(() => {}));
+    }
+  }
+
+  function createOrder(payer) {
+    const id = randomUUID();
+    const order = { stage: "new", busy: false };
+    orders.set(id, order);
+    setTimeout(() => expire(id), orderTtlMs).unref();
+    const entry = perform(order, ["open", "accept"], async (onStep, signal) => {
+      order.chainId = (await actions.begin(payer, onStep, signal)).orderId;
+      order.stage = "accepted";
+      return { result: { orderId: String(order.chainId), agreed: actions.agreed } };
+    });
+    return { orderId: id, runId: entry.runId };
+  }
+
+  function actOn(order, action, payer) {
+    const entry = perform(order, ACTIONS[action].steps, async (onStep, signal) => {
+      if (action === "fund") {
+        const { locked, fundTx } = await actions.fund(order.chainId, payer, onStep, signal);
+        order.locked = locked;
+        order.stage = "funded";
+        return { result: { orderId: String(order.chainId), agreed: actions.agreed, locked, fundTx } };
+      }
+      await actions[action](order.chainId, onStep, signal);
+      if (action === "report") order.reported = true;
+      else order.stage = action === "paid" ? "paid" : "released";
+      return { result: { orderId: String(order.chainId), agreed: actions.agreed, locked: order.locked } };
+    });
+    return { runId: entry.runId };
+  }
+
+  async function body(request, response) {
+    // Forces a CORS preflight, so other websites cannot make their visitors start runs.
+    if (!request.headers["content-type"]?.startsWith("application/json")) {
+      return void reply(response, 415, { error: "Send JSON" });
+    }
+    const from = request.headers.origin;
+    if (allowedOrigin !== "*" && from && from !== allowedOrigin) return void reply(response, 403, { error: "Origin not allowed" });
+    let text = "";
+    for await (const part of request) {
+      text += part;
+      if (text.length > 1000) return void reply(response, 413, { error: "Request too large" });
+    }
+    try {
+      return JSON.parse(text) ?? {};
+    } catch {
+      return void reply(response, 400, { error: "Body must be JSON" });
+    }
+  }
+
+  /** Counts a new order against the per-client and daily limits. */
+  function admit(request) {
+    const now = new Date().toISOString().slice(0, 10);
+    if (now !== day) [day, today] = [now, 0];
+    // Each run spends test gas, so cap the queue and the day.
+    // The last forwarded address is the one the host's proxy added.
+    const client = request.headers["x-forwarded-for"]?.split(",").at(-1).trim() || request.socket.remoteAddress;
+    const tooSoon = Date.now() - (lastRun.get(client) ?? 0) < cooldownMs;
+    if (tooSoon || waiting >= maxQueued || today >= perDay) return false;
+    if (lastRun.size > 1000) lastRun.clear();
+    lastRun.set(client, Date.now());
+    today++;
+    return true;
   }
 
   function reply(response, status, body) {
@@ -97,41 +216,27 @@ export function createApp({
       return entry ? reply(response, 200, entry) : reply(response, 404, { error: "Unknown run" });
     }
 
-    if (request.method === "POST" && pathname === "/api/runs") {
-      // Forces a CORS preflight, so other websites cannot make their visitors start runs.
-      if (!request.headers["content-type"]?.startsWith("application/json")) {
-        return reply(response, 415, { error: "Send JSON" });
+    const action = /^\/api\/orders(?:\/([0-9a-f-]{36})\/(fund|paid|release|report))?$/.exec(pathname);
+    if (request.method === "POST" && (pathname === "/api/runs" || (action && actions))) {
+      const input = await body(request, response);
+      if (input === undefined) return;
+      if (!action && !scenarios.includes(input.scenario)) return reply(response, 400, { error: "Unknown scenario" });
+      const [, id, name] = action ?? [];
+      if (action && (!id || name === "fund") && !isPayer(input.payer)) {
+        return reply(response, 400, { error: "Enter a made-up name (letters) and four digits" });
       }
-      const from = request.headers.origin;
-      if (allowedOrigin !== "*" && from && from !== allowedOrigin) return reply(response, 403, { error: "Origin not allowed" });
-      let text = "";
-      for await (const part of request) {
-        text += part;
-        if (text.length > 1000) return reply(response, 413, { error: "Request too large" });
-      }
-      let scenario;
-      try {
-        scenario = JSON.parse(text).scenario;
-      } catch {
-        return reply(response, 400, { error: "Body must be JSON" });
-      }
-      if (!scenarios.includes(scenario)) return reply(response, 400, { error: "Unknown scenario" });
       const state = health();
       if (!state.ready) return reply(response, 503, { error: state.reason });
 
-      const now = new Date().toISOString().slice(0, 10);
-      if (now !== day) [day, today] = [now, 0];
-      // Each run spends test gas, so cap the queue and the day.
-      // The last forwarded address is the one the host's proxy added.
-      const client = request.headers["x-forwarded-for"]?.split(",").at(-1).trim() || request.socket.remoteAddress;
-      const tooSoon = Date.now() - (lastRun.get(client) ?? 0) < cooldownMs;
-      if (tooSoon || waiting >= maxQueued || today >= perDay) {
-        return reply(response, 429, { error: "The demo is busy. Try again in a moment." });
+      if (id) {
+        const order = orders.get(id);
+        if (!order) return reply(response, 404, { error: "This order has expired. Start a new one." });
+        if (order.busy || !ACTIONS[name].allowed(order)) return reply(response, 409, { error: "That step is not available now" });
+        if (waiting >= maxQueued) return reply(response, 429, { error: "The demo is busy. Try again in a moment." });
+        return reply(response, 202, actOn(order, name, input.payer));
       }
-      if (lastRun.size > 1000) lastRun.clear();
-      lastRun.set(client, Date.now());
-      today++;
-      return reply(response, 202, { runId: start(scenario).runId });
+      if (!admit(request)) return reply(response, 429, { error: "The demo is busy. Try again in a moment." });
+      return reply(response, 202, action ? createOrder(input.payer) : { runId: start(input.scenario).runId });
     }
 
     return reply(response, 404, { error: "Not found" });

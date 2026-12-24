@@ -3,45 +3,62 @@ import { expect } from "chai";
 import { network } from "hardhat";
 import { fingerprint } from "../scripts/fingerprint.js";
 // @ts-ignore plain JavaScript module
-import { PAYERS, createFlow } from "../../server/src/flow.mjs";
+import { AMOUNT, PAYERS, createFlow } from "../../server/src/flow.mjs";
 
 const { ethers, fhevm } = await network.connect();
 
-describe("Backend demo flow", function () {
-  it("gives the right locked amount for all three scenarios", async function () {
-    const [admin, sellerA, sellerB, sellerC, buyer, arbiter] = await ethers.getSigners();
-    const people: Record<string, any> = { SELLER_A: sellerA, SELLER_B: sellerB, SELLER_C: sellerC, BUYER: buyer };
-    const guard = await ethers.deployContract("WarningGuard");
-    const token = await ethers.deployContract("MockConfidentialToken");
-    const escrow: any = await ethers.deployContract("FirstRupeeEscrow", [token.target, guard.target, arbiter.address]);
-    const address = await escrow.getAddress();
-    await (await (guard as any).setEscrow(address)).wait();
-    for (const seller of [sellerA, sellerB, sellerC]) {
-      await (await (guard as any).addReporter(seller.address)).wait();
-      await (await (token as any).mint(seller.address, 5_000_000_000n)).wait();
-      await (await (token as any).connect(seller).setOperator(address, 2n ** 47n)).wait();
-    }
+/** Deploys fresh contracts and returns the env the backend runs against. */
+async function setup() {
+  const [admin, sellerA, sellerB, sellerC, buyer, arbiter] = await ethers.getSigners();
+  const people: Record<string, any> = { SELLER_A: sellerA, SELLER_B: sellerB, SELLER_C: sellerC, BUYER: buyer };
+  const guard = await ethers.deployContract("WarningGuard");
+  const token = await ethers.deployContract("MockConfidentialToken");
+  const escrow: any = await ethers.deployContract("FirstRupeeEscrow", [token.target, guard.target, arbiter.address]);
+  const address = await escrow.getAddress();
+  await (await (guard as any).setEscrow(address)).wait();
+  for (const seller of [sellerA, sellerB, sellerC]) {
+    await (await (guard as any).addReporter(seller.address)).wait();
+    await (await (token as any).mint(seller.address, 5_000_000_000n)).wait();
+    await (await (token as any).connect(seller).setOperator(address, 2n ** 47n)).wait();
+  }
 
-    const flow = createFlow({
-      buyer: buyer.address,
-      send: async (role: string, fn: string, args: unknown[]) => {
-        const receipt = await (await escrow.connect(people[role])[fn](...args)).wait();
-        const log = receipt.logs.find((l: any) => l.address === address && l.topics[1]);
-        return { hash: receipt.hash, blockNumber: receipt.blockNumber, orderId: log ? BigInt(log.topics[1]) : undefined };
-      },
-      read: (fn: string, args: unknown[]) => escrow[fn](...args),
-      encrypt: async (role: string, type: string, value: bigint) => {
-        const who = { value, contractAddress: address, userAddress: people[role].address };
-        if (type === "euint64") {
-          const out = await fhevm.helpers.encryptUint64(who);
-          return { handle: out.externalEuint64, proof: out.inputProof };
-        }
-        const out = await fhevm.helpers.encryptUint128(who);
-        return { handle: out.externalEuint128, proof: out.inputProof };
-      },
-      decrypt: (role: string, handle: any) =>
-        fhevm.helpers.decryptUint64({ euint64: handle, contractAddress: address, userAddress: people[role].address }),
-    });
+  return {
+    buyer: buyer.address,
+    send: async (role: string, fn: string, args: unknown[]) => {
+      const receipt = await (await escrow.connect(people[role])[fn](...args)).wait();
+      const log = receipt.logs.find((l: any) => l.address === address && l.topics[1]);
+      return { hash: receipt.hash, blockNumber: receipt.blockNumber, orderId: log ? BigInt(log.topics[1]) : undefined };
+    },
+    read: (fn: string, args: unknown[]) => escrow[fn](...args),
+    encrypt: async (role: string, type: string, value: bigint) => {
+      const who = { value, contractAddress: address, userAddress: people[role].address };
+      if (type === "euint64") {
+        const out = await fhevm.helpers.encryptUint64(who);
+        return { handle: out.externalEuint64, proof: out.inputProof };
+      }
+      const out = await fhevm.helpers.encryptUint128(who);
+      return { handle: out.externalEuint128, proof: out.inputProof };
+    },
+    decrypt: (role: string, handle: any) =>
+      fhevm.helpers.decryptUint64({ euint64: handle, contractAddress: address, userAddress: people[role].address }),
+  };
+}
+
+describe("Backend demo flow", function () {
+  it("runs the interactive steps one at a time", async function () {
+    const flow = createFlow(await setup());
+    const steps: string[] = [];
+    const onStep = (id: string, patch: { state: string }) => patch.state === "done" && steps.push(id);
+    const { orderId } = await flow.begin(PAYERS.asha, onStep);
+    expect((await flow.fund(orderId, PAYERS.asha, onStep)).locked).to.equal(AMOUNT);
+    await flow.paid(orderId, onStep);
+    await flow.report(orderId, onStep);
+    await flow.release(orderId, onStep);
+    expect(steps).to.deep.equal(["open", "accept", "fund", "confirm", "paid", "report", "release"]);
+  });
+
+  it("gives the right locked amount for all three scenarios", async function () {
+    const flow = createFlow(await setup());
 
     expect(PAYERS.ravi).to.equal(fingerprint("Ravi Kumar", "XXXXXX9999"));
     await flow.warn("SELLER_A", PAYERS.ravi);
