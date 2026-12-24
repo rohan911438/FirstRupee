@@ -17,4 +17,4 @@ export async function confirmWarnings(roles) {
   }
 }
 
-if (process.argv[1]?.endsWith("confirm-warnings.mjs")) await confirmWarnings(["SELLER_A", "SELLER_B"]);
+if (process.argv[1]?.endsWith("confirm-warnings.mjs")) await confirmWarnings(["WARNER_A", "WARNER_B"]);

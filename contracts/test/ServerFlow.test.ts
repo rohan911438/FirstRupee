@@ -16,7 +16,7 @@ async function syncClock() {
 /** Deploys fresh contracts and returns the env the backend runs against. */
 async function setup() {
   const [admin, sellerA, sellerB, sellerC, buyer, arbiter] = await ethers.getSigners();
-  const people: Record<string, any> = { SELLER_A: sellerA, SELLER_B: sellerB, SELLER_C: sellerC, BUYER: buyer };
+  const people: Record<string, any> = { WARNER_A: sellerA, WARNER_B: sellerB, BOT_SELLER: sellerC, BUYER: buyer };
   const guard = await ethers.deployContract("WarningGuard", [true]);
   const token = await ethers.deployContract("MockConfidentialToken");
   const escrow: any = await ethers.deployContract("FirstRupeeEscrow", [token.target, guard.target, arbiter.address]);
@@ -74,9 +74,9 @@ describe("Backend demo flow", function () {
     const flow = createFlow(env);
 
     expect(PAYERS.ravi).to.equal(fingerprint("Ravi Kumar", "XXXXXX9999"));
-    await flow.warn("SELLER_A", PAYERS.ravi);
-    await flow.warn("SELLER_B", PAYERS.ravi);
-    for (const seller of ["SELLER_A", "SELLER_B"]) await env.confirmAll(seller);
+    await flow.warn("WARNER_A", PAYERS.ravi);
+    await flow.warn("WARNER_B", PAYERS.ravi);
+    for (const seller of ["WARNER_A", "WARNER_B"]) await env.confirmAll(seller);
     for (const [scenario, locked] of [["clean", "500.00"], ["warned", "0.00"], ["mismatch", "0.00"]]) {
       const steps: string[] = [];
       const { result } = await flow.runScenario(scenario, (id: string, patch: any) => patch.state === "done" && steps.push(id));

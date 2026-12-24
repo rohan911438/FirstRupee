@@ -692,6 +692,7 @@ function Warn({ onConfirm, busy, counts }: { onConfirm: () => void; busy: boolea
       <h2>Warn other sellers</h2>
       <p className="hint">
         Stores this payer's encrypted fingerprint. Once per order. The event is public; the payer is not.
+        {counts && " It counts once our reviewer confirms it."}
         {!counts && " Your wallet is not an admitted reporter, so on this demo your warning is stored but does not count toward blocking."}
       </p>
       {asking ? (

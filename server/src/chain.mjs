@@ -24,7 +24,7 @@ const file = "../deployments/bscTestnet.json";
 export const deployment = existsSync(new URL(file, import.meta.url)) ? read(file) : null;
 const escrowAbi = read("../abi/FirstRupeeEscrow.json");
 
-export const ROLES = ["SELLER_A", "SELLER_B", "SELLER_C", "BUYER"];
+export const ROLES = ["WARNER_A", "WARNER_B", "BOT_SELLER", "BUYER"];
 export const missingKeys = () => ROLES.filter((role) => !/^0x[0-9a-fA-F]{64}$/.test(process.env[`${role}_KEY`] ?? ""));
 
 const people = new Map();

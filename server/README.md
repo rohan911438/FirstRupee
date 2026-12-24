@@ -11,7 +11,7 @@ Hands a visitor's wallet test funds and runs the counterparty bot for people try
 
 Every POST is signed by the visitor's wallet, is rate limited, and may act only on an order between that wallet and the bot.
 
-- Env: `FAUCET_KEY`, `SELLER_C_KEY` (bot seller), `BUYER_KEY` (bot buyer), `WEB_ORIGIN`, optional `PORT`. The deployer key is never put on the host.
+- Env: `FAUCET_KEY`, `BOT_SELLER_KEY` (bot seller), `BUYER_KEY` (bot buyer), `WEB_ORIGIN`, optional `PORT`. The deployer key is never put on the host.
 - Needs `deployments/bscTestnet.json` (written by `contracts/scripts/deploy.mjs`).
 - Below 0.0012 tBNB on any of the three wallets the service reports not ready. Top them up before judging.
 - After deployment, once: `node --env-file=../contracts/.env src/seed.mjs` (needs the two warning sellers' keys), then `node scripts/confirm-warnings.mjs` in `contracts/` so the admin confirms them.

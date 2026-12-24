@@ -15,7 +15,7 @@ const ACCESS = [
 const PROTECTS = [
   ["A stranger pays you", "The ₹1 shows who is paying before the real money moves. Wrong payer, nothing locks.", "You read the name in your own bank app. We don't connect to your bank."],
   ["The payer switches after the ₹1", "Before release, you check the full payment too. A different payer blocks the release button.", "This check runs in your browser, not in the contract yet."],
-  ["A payer others have reported", "Two approved sellers' reports stop the lock. Reports end after 90 days.", "Reports can be wrong or abused, and a seller can test a payer. The arbiter and the reporters here are ours."],
+  ["A payer others have reported", "Two approved sellers' reports stop the lock. Each is reviewed before it counts and ends after 90 days.", "A review can still be wrong, and a seller gets 10 checks a day. The reviewer, arbiter and reporters here are ours."],
   ["Your bank asks questions", "Download a trade record with every step and transaction.", "It can't prove money is clean or stop an account freeze."],
   ["People watching the chain", "Names and amounts are encrypted. Even we can't read the payer.", "Wallets, timing and order status are public, as on any blockchain."],
 ];

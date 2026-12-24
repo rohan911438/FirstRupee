@@ -5,7 +5,7 @@ import { formatEther, parseAbi, parseEther } from "viem";
 import { TOKEN, UNDERLYING, artifact, publicClient, send, tokenAbi, underlyingAbi, wallet } from "./testnet-common.mjs";
 
 const deployer = wallet("DEPLOYER");
-const sellers = ["SELLER_A", "SELLER_B", "SELLER_C"].map(wallet);
+const sellers = ["WARNER_A", "WARNER_B", "BOT_SELLER"].map(wallet);
 const file = new URL("../../server/deployments/bscTestnet.json", import.meta.url);
 const balanceOf = (who) => publicClient.getBalance({ address: who.account.address });
 
@@ -48,7 +48,11 @@ if ((await readGuard("checkLimit", [sellers[2].account.address])) === 0n) {
 }
 console.log("contracts ready");
 
-// SELLER_C and the buyer pay for every demo run, so they get far more than the two warning sellers.
+// Wrapping computes an encrypted balance. If Zama's test network is stalled, that balance can stay unreadable for good,
+// so check that new values decrypt first, then rerun without this flag.
+if (process.argv.includes("--contracts-only")) process.exit(0);
+
+// BOT_SELLER and the buyer pay for every demo run, so they get far more than the two warning sellers.
 const targets = ["0.003", "0.003", "0.03", "0.03"].map((value) => parseEther(value));
 const people = [...sellers, wallet("BUYER")];
 for (const [i, person] of people.entries()) {

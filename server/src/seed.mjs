@@ -5,7 +5,7 @@ import { PAYERS, createFlow } from "./flow.mjs";
 if (!deployment) throw new Error("Deploy first: no deployment file");
 if (missingKeys().length) throw new Error(`Missing keys: ${missingKeys().join(", ")}`);
 const flow = createFlow(testnetEnv());
-for (const seller of ["SELLER_A", "SELLER_B"]) {
+for (const seller of ["WARNER_A", "WARNER_B"]) {
   await flow.warn(seller, PAYERS.ravi);
   console.log(seller, "warned about the demo payer");
 }

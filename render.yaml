@@ -15,7 +15,7 @@ services:
         sync: false
       - key: FAUCET_KEY
         sync: false
-      - key: SELLER_C_KEY
+      - key: BOT_SELLER_KEY
         sync: false
       - key: BUYER_KEY
         sync: false

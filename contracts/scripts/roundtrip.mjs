@@ -12,7 +12,7 @@ import { confirmWarnings } from "./confirm-warnings.mjs";
 const deployment = JSON.parse(readFileSync(new URL("../../server/deployments/bscTestnet.json", import.meta.url), "utf8"));
 const escrow = { address: deployment.escrow, abi: artifact("FirstRupeeEscrow").abi };
 const buyer = wallet("BUYER");
-const [a, b, c] = ["SELLER_A", "SELLER_B", "SELLER_C"].map(wallet);
+const [a, b, c] = ["WARNER_A", "WARNER_B", "BOT_SELLER"].map(wallet);
 
 const chain = { ...bscTestnet, network: RPC };
 const sdkFor = (client) =>
@@ -54,7 +54,7 @@ function expect(label, actual, wanted) {
 
 const AMOUNT = 500_000_000n;
 const STAKE = 10_000_000n;
-/** Gives SELLER_C and the buyer just enough gas and tokens for one order, using very little test BNB. */
+/** Gives BOT_SELLER and the buyer just enough gas and tokens for one order, using very little test BNB. */
 async function prepareSmoke() {
   const deployer = wallet("DEPLOYER");
   for (const [client, wanted] of [[c, "0.00048"], [buyer, "0.00007"]]) {
@@ -95,7 +95,7 @@ for (const seller of [a, b]) {
   await step(buyer, "markPaid", [bad.id]);
   await step(seller, "report", [bad.id]);
 }
-await confirmWarnings(["SELLER_A", "SELLER_B"]);
+await confirmWarnings(["WARNER_A", "WARNER_B"]);
 const warned = await order(c, mule, AMOUNT);
 expect("warned", warned.locked, 0n);
 
