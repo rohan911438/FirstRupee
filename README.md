@@ -1,37 +1,37 @@
 # FirstRupee
 
-**A confidential P2P escrow on Zama FHEVM. Test stablecoin locks only if the payer the seller's bank shows matches the buyer's commitment, and two other sellers have not warned about them.**
+**Check the payer with ₹1 first.** A P2P escrow that locks the trade only if the seller's bank shows the payer the buyer named. Payer details stay encrypted, even from the contract that compares them.
 
-Entry for the [BNB Privacy Hackathon](https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon), Zama track "Confidential Onchain Finance". BSC testnet, mock tokens and synthetic data only. "FirstRupee" is a working name. Not affiliated with Binance. Not legal advice.
+**[Open the app](https://firstrupee-five.vercel.app)** · [Testnet evidence](docs/TESTNET.md) · [Architecture](docs/ARCHITECTURE.md) · [Limits](#what-it-does-not-do)
 
-## The problem
+Built on Zama FHEVM for the [BNB Privacy Hackathon](https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon). BSC testnet, test tokens and made-up names only. Not affiliated with Binance. Not legal advice.
 
-An honest P2P seller learns who really paid only after rupees are in their bank account. If that money is stolen, it is the seller's account that gets frozen. Sellers could warn each other, but a public list of accused payers would name people, tip off mules and be easy to game. More in [Problem](docs/PROBLEM.md) and [Why this, and why Zama](docs/WHY.md).
+## Problem
+
+P2P sellers learn who paid only after the money lands. If it was stolen, their bank account can be frozen. Sellers could warn each other, but a public list of accused payers would name people and tip off mules. [More](docs/PROBLEM.md)
 
 ## How it works
 
-1. The seller opens an order for a hidden amount.
-2. The buyer commits an encrypted fingerprint of the account they will pay from, then sends Rs 1.
-3. The seller enters what the bank alert shows. It is encrypted before it reaches the chain.
-4. The contract compares the two fingerprints, checks a shared encrypted warning list, and locks the full amount or zero.
-5. The buyer decrypts what was locked before sending the large payment. The seller releases after checking their bank.
+1. **The buyer names the payer.** It is encrypted in their browser.
+2. **₹1 goes first.** The seller enters who their bank shows, also encrypted.
+3. **The contract compares, without reading.** Same payer? Not reported by two other sellers?
+4. **All of it locks, or 0.00.** The buyer decrypts the result before sending the rest.
 
-| Value | Who can decrypt it |
+| On-chain data | Who can read it |
 | --- | --- |
-| Order amount and locked amount | Seller and buyer of that order |
-| Payer fingerprints and warnings | No wallet. The contracts compute on them |
-
-Addresses, timing and order states are public.
+| Payer details and warnings | No wallet |
+| Order amount and locked amount | That order's buyer and seller |
+| Wallets, timing, order state | Everyone |
 
 ## Try it
 
-**https://firstrupee-five.vercel.app** (best in desktop Chrome or Edge, with a browser wallet such as MetaMask)
+Use desktop Chrome or Edge with a wallet such as MetaMask.
 
-1. Connect your wallet. The app adds BSC testnet and can send you a little test gas.
-2. **Try it alone:** play the buyer or the seller against a bot wallet run by this project. **Two people:** the buyer sends the seller an invite link.
-3. Sign each step yourself. Your browser encrypts the inputs and decrypts the locked amount.
+1. Connect. The app adds BSC testnet and can send you test gas.
+2. Trade against our bot, or send a friend an invite link.
+3. Pick who pays, and see whether 500.00 or 0.00 locks.
 
-The first encryption takes about 30 to 50 seconds and later ones about 15 to 17, measured on one laptop. The app starts encrypting in the background as early as it can. The free server sleeps when idle, so the bot can take a minute to wake; two-person orders do not need it.
+Encryption takes 30 to 50 seconds the first time and about 15 to 17 after that, measured on one laptop. The bot's free server can take a minute to wake; trading with a friend does not need it.
 
 ## Proven on BSC testnet
 
@@ -51,7 +51,13 @@ The two warnings on the demo payer come from two seller wallets run by this proj
 
 ## What it does not do
 
-It does not prove money is clean or stop a freeze. A buyer can send the Rs 1 from one account and the large sum from another. A mule on an unreported account passes. Two seller keys in one hand can frame a payer, so seller admission is the real defence. The full list is in the web app and in [Solution](docs/SOLUTION.md). A real launch needs legal advice on India's DPDP Act and virtual asset rules.
+- It does not prove money is clean or stop a freeze.
+- A buyer can send the ₹1 from one account and the rest from another.
+- A mule on an unreported account passes.
+- Two colluding sellers can frame a payer, so a real launch must admit sellers carefully.
+- No bank is connected. The seller types what the bank shows.
+
+Full list in [Solution](docs/SOLUTION.md). A real launch also needs legal advice on India's DPDP Act and virtual asset rules.
 
 ## Repository
 

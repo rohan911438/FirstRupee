@@ -6,7 +6,7 @@
 
 `fingerprint = hash(first 8 letters of the payer name | tail)`
 
-`tail` is the last four digits when the bank masks the identifier, or the full UPI ID when it is shown. The buyer computes it from their own account and commits it first. The seller computes it from the bank alert. Both are encrypted before they reach the chain. In the one-click demo, our server runs the test wallets and does the encryption; a real app would do it in each person's browser.
+`tail` is the last four digits when the bank masks the identifier, or the full UPI ID when it is shown. The buyer computes it from their own account and commits it first. The seller computes it from the bank alert. Both are encrypted before they reach the chain. Each person's browser does the encryption; the server only sends test funds and runs the optional bot.
 
 We key on visible fields on purpose. If the buyer typed a full ID and the seller confirmed four digits, a liar could declare any clean number with the same ending.
 
