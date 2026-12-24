@@ -7,7 +7,7 @@ import { createConfig } from "@zama-fhe/sdk/viem";
 import { bytesToHex, randomBytes } from "viem";
 import { RPC, artifact, publicClient, send, wallet } from "./testnet-common.mjs";
 
-const deployment = JSON.parse(readFileSync(new URL("../deployments/bscTestnet.json", import.meta.url), "utf8"));
+const deployment = JSON.parse(readFileSync(new URL("../../server/deployments/bscTestnet.json", import.meta.url), "utf8"));
 const escrow = { address: deployment.escrow, abi: artifact("FirstRupeeEscrow").abi };
 const buyer = wallet("BUYER");
 const [a, b, c] = ["SELLER_A", "SELLER_B", "SELLER_C"].map(wallet);

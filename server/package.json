@@ -1,0 +1,17 @@
+{
+  "name": "firstrupee-server",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "seed": "node src/seed.mjs",
+    "test": "node --test \"test/*.test.mjs\""
+  },
+  "dependencies": {
+    "@zama-fhe/sdk": "3.10.0",
+    "viem": "2.58.15"
+  }
+}

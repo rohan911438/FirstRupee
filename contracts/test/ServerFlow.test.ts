@@ -1,0 +1,53 @@
+// Runs the backend's real order flow against the local FHE mock.
+import { expect } from "chai";
+import { network } from "hardhat";
+import { fingerprint } from "../scripts/fingerprint.js";
+// @ts-ignore plain JavaScript module
+import { PAYERS, createFlow } from "../../server/src/flow.mjs";
+
+const { ethers, fhevm } = await network.connect();
+
+describe("Backend demo flow", function () {
+  it("gives the right locked amount for all three scenarios", async function () {
+    const [admin, sellerA, sellerB, sellerC, buyer, arbiter] = await ethers.getSigners();
+    const people: Record<string, any> = { SELLER_A: sellerA, SELLER_B: sellerB, SELLER_C: sellerC, BUYER: buyer };
+    const guard = await ethers.deployContract("WarningGuard");
+    const token = await ethers.deployContract("MockConfidentialToken");
+    const escrow: any = await ethers.deployContract("FirstRupeeEscrow", [token.target, guard.target, arbiter.address]);
+    const address = await escrow.getAddress();
+    await (await (guard as any).setEscrow(address)).wait();
+    for (const seller of [sellerA, sellerB, sellerC]) {
+      await (await (guard as any).addReporter(seller.address)).wait();
+      await (await (token as any).mint(seller.address, 5_000_000_000n)).wait();
+      await (await (token as any).connect(seller).setOperator(address, 2n ** 47n)).wait();
+    }
+
+    const flow = createFlow({
+      buyer: buyer.address,
+      send: async (role: string, fn: string, args: unknown[]) =>
+        (await (await escrow.connect(people[role])[fn](...args)).wait()).hash,
+      read: (fn: string, args: unknown[]) => escrow[fn](...args),
+      encrypt: async (role: string, type: string, value: bigint) => {
+        const who = { value, contractAddress: address, userAddress: people[role].address };
+        if (type === "euint64") {
+          const out = await fhevm.helpers.encryptUint64(who);
+          return { handle: out.externalEuint64, proof: out.inputProof };
+        }
+        const out = await fhevm.helpers.encryptUint128(who);
+        return { handle: out.externalEuint128, proof: out.inputProof };
+      },
+      decrypt: (role: string, handle: any) =>
+        fhevm.helpers.decryptUint64({ euint64: handle, contractAddress: address, userAddress: people[role].address }),
+    });
+
+    expect(PAYERS.ravi).to.equal(fingerprint("Ravi Kumar", "XXXXXX9999"));
+    await flow.warn("SELLER_A", PAYERS.ravi);
+    await flow.warn("SELLER_B", PAYERS.ravi);
+    for (const [scenario, locked] of [["clean", "500.00"], ["warned", "0.00"], ["mismatch", "0.00"]]) {
+      const steps: string[] = [];
+      const { result } = await flow.runScenario(scenario, (id: string, patch: any) => patch.state === "done" && steps.push(id));
+      expect(result.locked, scenario).to.equal(locked);
+      expect(steps.length, scenario).to.equal(scenario === "clean" ? 6 : 4);
+    }
+  });
+});

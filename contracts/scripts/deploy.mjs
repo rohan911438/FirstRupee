@@ -43,8 +43,8 @@ for (const seller of sellers) {
   console.log("seller ready", me);
 }
 
-mkdirSync(new URL("../deployments/", import.meta.url), { recursive: true });
+mkdirSync(new URL("../../server/deployments/", import.meta.url), { recursive: true });
 writeFileSync(
-  new URL("../deployments/bscTestnet.json", import.meta.url),
-  JSON.stringify({ chainId: 97, token: TOKEN, guard: guard.address, escrow: escrow.address }, null, 2) + "\n",
+  new URL("../../server/deployments/bscTestnet.json", import.meta.url),
+  JSON.stringify({ chainId: 97, token: TOKEN, underlying: UNDERLYING, guard: guard.address, escrow: escrow.address }, null, 2) + "\n",
 );

@@ -1,7 +1,7 @@
 // Shared BSC testnet setup. Keys come from contracts/.env and are never printed.
-import { existsSync, readFileSync } from "node:fs";
 import { createPublicClient, createWalletClient, defineChain, http, parseAbi } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
+import { artifact } from "./artifacts.mjs";
 
 process.loadEnvFile(new URL("../.env", import.meta.url));
 
@@ -31,11 +31,7 @@ export const underlyingAbi = parseAbi([
   "function approve(address spender, uint256 amount) returns (bool)",
 ]);
 
-export function artifact(name) {
-  const path = new URL(`../artifacts/contracts/${name}.sol/${name}.json`, import.meta.url);
-  if (!existsSync(path)) throw new Error("Run npm run build first");
-  return JSON.parse(readFileSync(path, "utf8"));
-}
+export { artifact };
 
 /** Sends a contract write and fails loudly if it reverts. */
 export async function send(client, request) {
