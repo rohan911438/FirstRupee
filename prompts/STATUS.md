@@ -1,5 +1,7 @@
 # Status against each prompt
 
+**24 December update:** the server-run demo described below was replaced by a wallet-connected app (browser encryption and decryption), a test-funds and bot service, and open-selling contracts. See `docs/TESTNET.md` for current evidence.
+
 Checked against the code on 24 December 2026. **Done** means it was run; **Written** means the code exists but was never run where the prompt asks.
 
 ## 01 Contracts: done

@@ -1,6 +1,6 @@
 # Architecture
 
-Status: deployed on BSC testnet (escrow `0x1cf662e4444b04251903b0a55421df87be78a963`, guard `0x58324eeb4e06bd88e19713c86d3f8a5d6471f5c6`). Clean, warned and mismatched orders have run on testnet, including `FHE.isIn` (see `docs/TESTNET.md`).
+Status: deployed on BSC testnet (escrow `0x42aae5f96bf7683ca13a3c050ff08fd4e81895b3`, guard `0xf41452d4d305ff94ef071a0b7dc5de4909791a52`). Clean, warned and mismatched orders have run on testnet, including `FHE.isIn` (see `docs/TESTNET.md`).
 
 ## Measured so far
 
@@ -12,11 +12,11 @@ Worst case `fund` (four other sellers, ten warnings each) on the local mock: abo
 | --- | --- |
 | `FirstRupeeEscrow` | Orders, encrypted match, holding and releasing tokens |
 | `WarningGuard` | Encrypted warnings; returns the amount or encrypted zero; only the escrow may call it |
-| Web app | Seller, buyer and observer views of the demo runs |
+| Web app | Connects the user's wallet, encrypts and decrypts in the browser, shows what the user sees and what the chain sees |
 | Token | Zama's confidential test USDC (ERC-7984) on BSC testnet; a mock in local tests |
 | Arbiter | Named address that settles disputes |
 
-The one-click demo adds a backend that runs test wallets: it encrypts and decrypts for them. It holds no readable warning list and no real money. A real deployment would do the encryption in each user's browser.
+A small server hands visitors test gas and tokens and runs a bot wallet for people trying the app alone. The visitor's browser makes even the bot's encrypted inputs, so the server never sees a value.
 
 ## Order states
 
@@ -35,6 +35,7 @@ The one-click demo adds a backend that runs test wallets: it encrypts and decryp
 
 - No `require` or branch on a secret. No public decryption. No separate "blocked" event.
 - A report needs an order marked paid, and stores the fingerprint only if it matched with at least 10 tokens locked.
+- Selling and warning are separate. Only admin-admitted sellers' warnings count. On the testnet demo any wallet may `join()` and sell; a production deployment would set that off.
 - The guard's escrow address is set once. The admin can add and remove sellers but cannot add a second reader.
 - A seller's own warnings are ignored; each other seller counts once; two are needed.
 - Warnings expire after 90 days, each seller has a cap, and entries can be revoked.
@@ -44,17 +45,17 @@ The one-click demo adds a backend that runs test wallets: it encrypts and decryp
 
 | Attack | Defence | Left over |
 | --- | --- | --- |
-| Guess identities through the guard | Only the one escrow calls it; checks happen inside orders | One seller with a second wallet can still probe, one order at a time |
+| Guess identities through the guard | Only the one escrow calls it; checks happen inside orders | A seller with a second wallet can still probe, one order at a time. On the open testnet demo, anyone can |
 | False report | Paid order with tokens locked, two distinct sellers, expiry, revocation, seller removal | One person holding two seller keys can frame a payer; the tokens come back to them |
 | Seller types a different identity | A mismatch locks zero of the seller's own tokens | The seller can still report only matched orders |
 | Buyer pays against empty escrow | Buyer decrypts the locked amount first | A buyer who skips the check |
-| Removed seller keeps querying | `fund` requires the seller to still be a reporter | Results they already saw |
+| Removed seller keeps querying | `fund` requires the sender to still be a seller; removal bans the wallet | Results they already saw |
 | Buyer avoids a report by never marking paid | Releasing marks the order paid, so the seller can still report | A seller who neither releases nor sees a paid mark cannot report |
 | Stuck funds | Expiry, concede, release, arbiter | A false "paid" waits for the arbiter, who is trusted |
 
 ## What funding reveals
 
-Blocked and clean orders run the same code. On testnet, one of each against the same warning list emitted the same 37 logs and used gas within 24 units (`docs/TESTNET.md`). Later steps are public and differ. The local mock cannot test this, because it stores plaintext values on chain.
+Blocked and clean orders run the same code. On testnet, one of each against the same warning list each emitted 37 logs and used 1,038,390 gas (`docs/TESTNET.md`). Later steps are public and differ. The local mock cannot test this, because it stores plaintext values on chain.
 
 ## Main tests
 

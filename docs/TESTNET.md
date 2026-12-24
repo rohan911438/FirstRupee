@@ -1,48 +1,37 @@
 # Testnet evidence
 
-BSC testnet (chain 97), 24 December 2026. Contracts: [escrow](https://testnet.bscscan.com/address/0x1cf662e4444b04251903b0a55421df87be78a963), [warning guard](https://testnet.bscscan.com/address/0x58324eeb4e06bd88e19713c86d3f8a5d6471f5c6). Token: Zama cUSDCMock.
+BSC testnet (chain 97), 24 December 2026. Contracts: [escrow](https://testnet.bscscan.com/address/0x42aae5f96bf7683ca13a3c050ff08fd4e81895b3), [warning guard](https://testnet.bscscan.com/address/0xf41452d4d305ff94ef071a0b7dc5de4909791a52). Token: Zama cUSDCMock.
 
-## Three scenarios, run from a browser
+## Orders run through the web app
 
-Backend on a laptop, contracts and Zama relayer on testnet. Each amount is what the buyer decrypted. Times are from click to result and include encryption, transactions and decryption.
+An automated browser (headless Edge) ran the production build with an injected test wallet. Encryption and decryption happened in the browser; the server only drove the bot.
 
-| Scenario | Locked | Time | Transactions |
-| --- | --- | --- | --- |
-| Clean payer | 500.00 | 81s | open [0x2c8eea0e](https://testnet.bscscan.com/tx/0x2c8eea0e89c5db645dac513ce388e7ce139d1751e760468f1d31459f9abe1799), accept [0xf92cba3f](https://testnet.bscscan.com/tx/0xf92cba3fc04dcb0bd4a8ffec91ce721e5d8655560102360121c793bcb5057bd3), fund [0x7ba6b2f5](https://testnet.bscscan.com/tx/0x7ba6b2f52fb6a27c2c6bb0b0eeb867a80711291ae2a7171f57fd831e06979d78), paid [0x6832c23b](https://testnet.bscscan.com/tx/0x6832c23b941696dfca9cf14986990e0359db685206071f5d2428b69251dcf9ce), release [0x0f772ac3](https://testnet.bscscan.com/tx/0x0f772ac316f7f10e058a98b1067e494e77d0ff064f23d01d952e86cf7d7fed6b) |
-| Payer warned by two other sellers | 0.00 | 66s | open [0x0e3463cf](https://testnet.bscscan.com/tx/0x0e3463cf3aea1b369da390188e00aa1e9c5395804d33592fb1b7cafcad51602d), accept [0x29849c70](https://testnet.bscscan.com/tx/0x29849c7072616f511ad106fc4cbc4f608b01ec75a7644716a9a1887af8fca544), fund [0xde65864a](https://testnet.bscscan.com/tx/0xde65864ab8363dd6b609a72c70ba14ca4bda3cedfdc90ab7ff7cf1fccf6a8534) |
-| Paid from a different account | 0.00 | 65s | open [0x753ed62b](https://testnet.bscscan.com/tx/0x753ed62b29ae1afbca56fc9a4189ce48edba767cc8a7e5f51e04e00a97d21750), accept [0x23de5b7b](https://testnet.bscscan.com/tx/0x23de5b7ba67906bd227c7db18448dd240fbc604bfe86737a3d586f2b1b311e15), fund [0x295700c0](https://testnet.bscscan.com/tx/0x295700c0b8a9dac65f01cf38abf1e582737de532f876117cd975551eb564a10b) |
+| Order | Result | Transactions |
+| --- | --- | --- |
+| #3 buyer against bot seller, clean | 500.00, released | open [0x64a3001a](https://testnet.bscscan.com/tx/0x64a3001a619c6299b83e6979a1c2074442a8fe4182cc3176500fae157340f76b), accept [0x4b978228](https://testnet.bscscan.com/tx/0x4b978228fbb7fd6fb9d38762ac0a9fd280595322169d7b848ba4dac675bba027), fund [0x356ddbd6](https://testnet.bscscan.com/tx/0x356ddbd6370020b6598e711463402219fbd2d268ef87b92d3e59dbe140da56ad), paid [0x33a74683](https://testnet.bscscan.com/tx/0x33a74683bae052588b35a885e32a02d6dde87481b2c822a5b0a1b88c38bb832f), release [0x8efbd453](https://testnet.bscscan.com/tx/0x8efbd453d5bde7c36ae8f6a9aaa5a5345a940aa07f8fa3924e54e4d51eee3731) |
+| #4 two wallets, server blocked | 500.00, released, reported | open [0xfcba6c09](https://testnet.bscscan.com/tx/0xfcba6c09137eda6824caae19aa52f429f9e3137561307dd9d30bd51af74ed919), accept [0xd0bfcf0b](https://testnet.bscscan.com/tx/0xd0bfcf0be6459d13f6c66dd54461f84f7d04c71b3003cac93873cc34f3ce229a), fund [0x5e8a4c8f](https://testnet.bscscan.com/tx/0x5e8a4c8fcd8b781dbda0eb106bd21f77b52f612fea8fe2a09b4cdc66708cb3e1), paid [0xdb27a2a7](https://testnet.bscscan.com/tx/0xdb27a2a7f3d1c7c73ee6ef72413cb6f9dbc76308ff899444a82f7009e0dce9e0), release [0x80a1391a](https://testnet.bscscan.com/tx/0x80a1391aedd04f3f4f897242991f55c4cd2bc9208c9b386b152defea77543253) |
+| #5 buyer against bot seller, warned payer | 0.00, closed | open [0x216673b7](https://testnet.bscscan.com/tx/0x216673b73b4b75421eeb74239750c463948ede8f500727e95a296a195ca60591), accept [0x0c816e91](https://testnet.bscscan.com/tx/0x0c816e91bb680a60fba35984e257cea0b433a6e9743b0dfb2f699d099bd98e83), fund [0x1bcda279](https://testnet.bscscan.com/tx/0x1bcda2799c2e55e7a1179a28136da19bab4cffd11012b5ce6495364f7c4d3371), concede [0xf8272989](https://testnet.bscscan.com/tx/0xf827298977ae1094295d0cfe2a2d635e346ef495e83a46011d70b3a1fa0b0d21) |
+| #6 seller against bot buyer, clean | 500.00, released | fund [0x2911ce49](https://testnet.bscscan.com/tx/0x2911ce497199cdae50092ce79437e339b1ae65fe18ee41a375cdfe60590ba83a), paid [0x56c269f5](https://testnet.bscscan.com/tx/0x56c269f511b340e9732aae1fd760f33305431b8ac47015fd0e12aa928877b1a6), release [0x2039931d](https://testnet.bscscan.com/tx/0x2039931d70b5bf0d576a2ce00e6b23764ec335ca5477aae0ddb768f0ed8d2f78) |
 
-The step-by-step seller and buyer screens also ran on testnet: commit, fund in full, mark paid, report, release.
-
-The two warnings were recorded by two separate seller wallets with `server/src/seed.mjs`.
-
-## With inputs prepared in advance
-
-The hosted server cannot make proofs on a free plan, so the fixed demo values are encrypted beforehand, many to a proof. The same scenarios then took 19s (clean), 14s (warned) and 12s (mismatch), with the same results. The times in the table above include encryption during the run.
-
-## Earlier deployment
-
-A release audit found two gaps: a removed seller could still query warnings through older orders, and a buyer could avoid a report by not marking an order paid. Both were fixed and the contracts redeployed to the addresses above.
+The two warnings on the demo payer were recorded by two project-run seller wallets with `server/src/seed.mjs`.
 
 ## Can an observer tell a blocked order from a clean one at funding?
 
-The three `fund` transactions above ran against the same warning list.
-
-| | Clean | Warned | Mismatch |
-| --- | --- | --- | --- |
-| Gas | 1,037,942 | 1,037,918 | 1,037,894 |
-| Logs | 37 | 37 | 37 |
-
-The logs have the same signatures in the same order. The gas difference of 24 between clean and warned is the size of a few zero bytes of calldata. This is one measurement of each, not a proof against every kind of analysis.
+Orders #3 (clean) and #5 (warned) ran against the same warning list. Each `fund` used **1,038,390 gas** and emitted **37 logs**. This is one measurement of each, not a proof against every kind of analysis.
 
 What stays public: addresses, timing, order states, and everything after funding. A blocked order is never marked paid or released.
 
-`fund` gas grows with the number of live warnings: 920,688 with none.
+## Browser timings
 
-Backend memory peaked at about 216 MB.
+One laptop: first proof 29 to 39 s, later proofs 15 to 16 s, decryption call 4 to 8 s.
+
+## Earlier deployments
+
+Earlier versions ran the trade from a server. A release audit of those found two gaps (a removed seller could query warnings through older orders; a buyer could avoid a report by not marking paid), both fixed in the current contracts.
 
 ## Not yet run
 
-- The backend on Render and the web app on Vercel
+- A manual session with MetaMask or a mobile wallet
+- The "different payer" outcome through the new web app (covered by contract tests)
 - A full list of 50 warnings on testnet (measured on the local mock only)
 - Contract source verification

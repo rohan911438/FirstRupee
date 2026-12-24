@@ -12,7 +12,7 @@ We key on visible fields on purpose. If the buyer typed a full ID and the seller
 
 ## Flow
 
-1. **Open.** An allowlisted seller opens an order: buyer wallet and encrypted amount.
+1. **Open.** A seller opens an order (on the testnet demo any wallet may join as one): buyer wallet and encrypted amount.
 2. **Accept.** The buyer commits the encrypted fingerprint, then sends Rs 1.
 3. **Fund.** The seller enters the fingerprint from the bank alert. The contract checks the match and the warnings, then pulls the full amount or zero into escrow.
 4. **Confirm.** The buyer decrypts the locked amount. Only if it equals the agreed amount are they shown where to pay.
