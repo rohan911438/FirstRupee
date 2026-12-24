@@ -12,7 +12,7 @@ export function App() {
   const order = /^\/o\/([^/]+)\/?$/.exec(path)?.[1];
 
   useEffect(() => {
-    document.title = order ? `Order #${order} | FirstRupee` : path === "/how" ? "How it works | FirstRupee" : "FirstRupee";
+    document.title = order ? `Order #${order} | FirstRupee` : path === "/how" ? "Privacy and limits | FirstRupee" : "FirstRupee";
   }, [order, path]);
 
   return (

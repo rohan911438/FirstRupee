@@ -25,7 +25,7 @@ After a redeploy, update `src/chain/contracts.ts` from `server/deployments/bscTe
 
 | Route | Screen |
 | --- | --- |
-| `/` | Setup checklist, try it alone against the bot, two-person invite and new order, your orders |
+| `/` | ₹1 scroll story, who can read what, then the app: bot order, invite and new order, your orders. `/?buyer=0x…` skips the pitch |
 | `/o/:id` | Order room; the role comes from the connected wallet |
 | `/how` | Who can decrypt what, honest limits, contracts |
 
@@ -33,7 +33,7 @@ After a redeploy, update `src/chain/contracts.ts` from `server/deployments/bscTe
 
 | Asset | License |
 | --- | --- |
-| IBM Plex Sans and Mono (Fontsource) | SIL OFL 1.1 |
+| IBM Plex Sans and Mono, Instrument Serif (Fontsource) | SIL OFL 1.1 |
 | Lucide icons (`lucide-react`) | ISC |
 | React, Vite, viem | MIT |
 | `@zama-fhe/sdk` | See the package's licence file; check before any commercial use |

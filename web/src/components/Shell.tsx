@@ -67,7 +67,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </Link>
           <nav aria-label="Main">
             <Link to="/how" aria-current={path === "/how" ? "page" : undefined}>
-              How it works
+              Privacy and limits
             </Link>
           </nav>
           <span className="net">BSC testnet</span>

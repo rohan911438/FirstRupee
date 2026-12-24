@@ -2,8 +2,8 @@ import { ArrowDown } from "lucide-react";
 import { useState } from "react";
 import { isAddress, type Address } from "viem";
 import { escrow } from "../chain/client";
-import { Mechanism } from "../components/Mechanism";
 import { Checklist, useSetup, type Role, type Setup } from "../components/Setup";
+import { Story } from "../components/Story";
 import { Button, CopyButton, Field, ProofNote, Status, TxLink } from "../components/ui";
 import { ensureAuth, send } from "../lib/actions";
 import { discard, prepare, take } from "../lib/fhe";
@@ -70,8 +70,8 @@ function TryAlone({ setup, role, setRole, primary }: { setup: Setup; role: Role;
   return (
     <section className="card split alone" aria-labelledby="alone">
       <div className="col">
-      <h2 id="alone">Try it alone</h2>
-      <p className="hint">You take one side. A bot wallet run by this project takes the other, with real testnet transactions.</p>
+      <h2 id="alone">With a bot</h2>
+      <p className="hint">You take one side, our bot takes the other.</p>
 
       <fieldset className="segmented">
         <legend>Your side</legend>
@@ -84,7 +84,7 @@ function TryAlone({ setup, role, setRole, primary }: { setup: Setup; role: Role;
       </fieldset>
 
       <fieldset className="outcomes">
-        <legend>Outcome to try</legend>
+        <legend>Who pays?</legend>
         {(Object.keys(OUTCOMES) as Outcome[]).map((key) => (
           <label key={key}>
             <input type="radio" name="outcome" checked={outcome === key} onChange={() => setOutcome(key)} disabled={task.busy} />
@@ -99,7 +99,7 @@ function TryAlone({ setup, role, setRole, primary }: { setup: Setup; role: Role;
       </div>
 
       <div className="col">
-      <h3>Setup for this side</h3>
+      <h3>Setup</h3>
       <Checklist setup={setup} primary={primary} />
 
       <div className="actions">
@@ -151,12 +151,12 @@ function TwoPeople({ setup, invited, primary }: { setup: Setup; invited?: Addres
   return (
     <section className={invited ? "card two" : "card split two"} aria-labelledby="two">
       <div className="col">
-      <h2 id="two">Two people</h2>
+      <h2 id="two">With a friend</h2>
       {invited && <p className="note">You were invited to sell to {short(invited)}.</p>}
       {!invited && (
         <>
           <h3>Buying</h3>
-          <p className="hint">Send the seller a link that carries your address. No server is involved in this path.</p>
+          <p className="hint">Send the seller your link.</p>
           {account ? (
             <CopyButton text={`${window.location.origin}/?buyer=${account}`}>Copy invite link</CopyButton>
           ) : (
@@ -189,7 +189,7 @@ function TwoPeople({ setup, invited, primary }: { setup: Setup; invited?: Addres
           onChange={(e) => setAmount(e.target.value)}
           error={units ? undefined : "Enter a number above 0, up to 6 decimals."}
         />
-        {account && setup.role === "seller" && !setup.ready && <p className="hint">Finish the seller setup first (it is under Try it alone).</p>}
+        {account && setup.role === "seller" && !setup.ready && <p className="hint">Finish the seller setup first (it is under With a bot).</p>}
         <Button
           type="submit"
           variant={primary && setup.ready ? "primary" : "secondary"}
@@ -244,29 +244,78 @@ export function Home() {
   const [role, setRole] = useState<Role>(invited ? "seller" : "buyer");
   const setup = useSetup(role);
 
+  const app = (
+    <div className={invited ? "home invited" : "home"}>
+      <TryAlone setup={setup} role={role} setRole={setRole} primary={!invited} />
+      <TwoPeople setup={setup} invited={invited} primary={!!invited} />
+      <Orders />
+    </div>
+  );
+
+  // Someone who followed an invite came to trade, so they skip the pitch.
+  if (invited) {
+    return (
+      <>
+        <div className="intro">
+          <h1>You're invited to sell.</h1>
+          <p>The full amount locks only if your bank shows the payer this buyer named.</p>
+        </div>
+        {app}
+      </>
+    );
+  }
+
   return (
     <>
       <div className="hero">
-        <div className="intro">
-          <h1>Check who paid before the money locks</h1>
-          <p>
-            For P2P sellers: test cUSDC locks in full only if the payer your bank shows matches the account the buyer committed, and two other sellers have
-            not reported it. Otherwise 0.00 locks. Payer details are encrypted in your browser.
-          </p>
-          <p>
-            <a className="btn" href={invited ? "#two" : "#alone"}>
-              {invited ? "Go to your invite" : "Try it alone"}
-              <ArrowDown size={18} aria-hidden />
-            </a>
-          </p>
-        </div>
-        <Mechanism />
+        <h1>
+          Check the payer with ₹1 <em>first.</em>
+        </h1>
+        <p className="lead">An escrow for P2P crypto sellers. It locks the trade only if your bank shows the payer the buyer named.</p>
+        <p className="hero-actions">
+          <a className="btn btn-primary btn-big" href="#try">
+            Try it
+          </a>
+          <a className="btn btn-big" href="#story">
+            How it works
+            <ArrowDown size={18} aria-hidden />
+          </a>
+        </p>
       </div>
-      <div className={invited ? "home invited" : "home"}>
-        <TryAlone setup={setup} role={role} setRole={setRole} primary={!invited} />
-        <TwoPeople setup={setup} invited={invited} primary={!!invited} />
-        <Orders />
-      </div>
+
+      <p className="problem">
+        Today, sellers learn who paid <em>after</em> the money lands. <span>If it was stolen, their account can be frozen.</span>
+      </p>
+
+      <Story />
+
+      <section className="reads" aria-labelledby="reads">
+        <h2 id="reads">Who can read it on-chain?</h2>
+        <dl>
+          <div>
+            <dt>Payer details</dt>
+            <dd>No one</dd>
+          </div>
+          <div>
+            <dt>Amount</dt>
+            <dd>Buyer and seller</dd>
+          </div>
+          <div>
+            <dt>Wallets and timing</dt>
+            <dd>Everyone</dd>
+          </div>
+        </dl>
+        <p>
+          It can't prove money is clean or stop a freeze. <Link to="/how">Read the limits</Link>
+        </p>
+      </section>
+
+      <section id="try" className="try" aria-labelledby="try-title">
+        <h2 id="try-title" className="section-title">
+          Try it on testnet.
+        </h2>
+        {app}
+      </section>
     </>
   );
 }

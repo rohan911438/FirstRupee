@@ -11,6 +11,18 @@ const ACCESS = [
   ["Wallet addresses, order state, timing", "Everyone", "Public"],
 ];
 
+const LIMITS = [
+  ["It can't prove money is clean", "or stop an account freeze."],
+  ["One account can pass, another can pay.", "A buyer can send the ₹1 from one account and the rest from a second."],
+  ["The bank step is the seller's word.", "No bank is connected."],
+  ["Warnings can be probed.", "Selling is open on this demo, so any seller can test a payer and learn from 0.00. A real launch must admit sellers."],
+  ["Two colluding sellers can frame a payer.", "A payer is blocked when two other admitted sellers report it. Warnings last 90 days."],
+  ["The demo warnings are ours.", "Two wallets run by this project reported Ravi Kumar 9999."],
+  ["It is not anonymous.", "Wallets, timing and order state are public. We make no compliance claim."],
+  ["The bot is ours too.", "Your browser encrypts first, so its server never receives a name or an amount."],
+  ["Testnet only.", "It relies on Zama's testnet relayer, and each proof takes tens of seconds. Tested on desktop Chrome and Edge."],
+];
+
 const CONTRACTS = [
   ["FirstRupeeEscrow", ADDRESSES.escrow],
   ["WarningGuard", ADDRESSES.guard],
@@ -21,10 +33,7 @@ export function How() {
   return (
     <div className="how">
       <h1>Who can read what</h1>
-      <p>
-        The buyer commits the account they will pay from. After a ₹1 test payment the seller enters what their bank shows. The contract compares the two
-        encrypted fingerprints and the encrypted warning list, then locks the full amount or zero, without branching on either.
-      </p>
+      <p>Payer details stay encrypted, even while the contract compares them. It never branches on the result.</p>
       <div className="table-scroll" tabIndex={0} role="region" aria-label="Who can decrypt what">
         <table>
           <thead>
@@ -48,34 +57,11 @@ export function How() {
 
       <h2>Honest limits</h2>
       <ul>
-        <li>
-          <strong>Warnings can be probed.</strong> Selling is open on this demo, so any seller can fund an order with a chosen payer and learn from 0.00
-          that it is warned. A real deployment needs sellers to be admitted.
-        </li>
-        <li>
-          <strong>The bank step is the seller's word.</strong> No bank is connected, and nothing checks that the seller typed what the bank showed.
-        </li>
-        <li>
-          <strong>The seeded warnings are ours.</strong> Ravi Kumar 9999 was reported by two seller wallets run by this project, not by independent people.
-        </li>
-        <li>
-          <strong>Only admitted reporters count.</strong> A payer is blocked only when two or more other admitted sellers have reported it. Warnings last 90
-          days.
-        </li>
-        <li>
-          <strong>It does not stop account freezes</strong> or tell whether money is clean. It only refuses to lock when the payer differs or is reported.
-        </li>
-        <li>
-          <strong>It is not anonymous and makes no compliance claim.</strong> Wallets, timing and order state are public.
-        </li>
-        <li>
-          <strong>The bot is a project wallet.</strong> In Try it alone, its inputs are encrypted in your browser, so its server never receives a name or an
-          amount.
-        </li>
-        <li>
-          <strong>Testnet only.</strong> Encryption depends on Zama's testnet relayer, and proofs take tens of seconds. Desktop Chrome or Edge is the tested
-          path.
-        </li>
+        {LIMITS.map(([claim, detail]) => (
+          <li key={claim}>
+            <strong>{claim}</strong> {detail}
+          </li>
+        ))}
       </ul>
 
       <h2>Contracts on BSC testnet</h2>

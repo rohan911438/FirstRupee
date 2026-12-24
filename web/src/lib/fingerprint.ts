@@ -31,20 +31,20 @@ export type Outcome = "clean" | "mismatch" | "warned";
 
 export const OUTCOMES: Record<Outcome, { title: string; detail: string; committed: Payer; seen: Payer }> = {
   clean: {
-    title: "Clean payment",
-    detail: "The bank shows the account the buyer committed.",
+    title: "Right payer",
+    detail: "The bank shows the name the buyer gave.",
     committed: PAYERS.asha,
     seen: PAYERS.asha,
   },
   mismatch: {
-    title: "Different payer",
-    detail: "The buyer commits Asha Verma 3210, the bank shows Neha Singh 1111.",
+    title: "Wrong payer",
+    detail: "The buyer names Asha, the bank shows Neha.",
     committed: PAYERS.asha,
     seen: PAYERS.neha,
   },
   warned: {
-    title: "Warned payer",
-    detail: "Ravi Kumar 9999 matches, but two project-run sellers have reported this account.",
+    title: "Reported payer",
+    detail: "Ravi matches, but two sellers (both ours) reported this account.",
     committed: PAYERS.ravi,
     seen: PAYERS.ravi,
   },
