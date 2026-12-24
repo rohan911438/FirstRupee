@@ -86,7 +86,7 @@ function Step({ n, title, status, tx, children }: StepProps) {
 }
 
 /** The key moment: the sealed handle gives way to the decrypted number and what to do about it. */
-function Reveal({ handle, locked, busy }: { handle: string; locked?: bigint; busy: boolean }) {
+function Reveal({ handle, locked, busy, past }: { handle: string; locked?: bigint; busy: boolean; past: boolean }) {
   const open = locked !== undefined;
   const full = open && locked > 0n;
   return (
@@ -109,7 +109,7 @@ function Reveal({ handle, locked, busy }: { handle: string; locked?: bigint; bus
                   <span key={i}>{digit}</span>
                 ))}
               </span>{" "}
-              locked. <strong className="reveal-verdict">{full ? "You can pay now." : "Do not pay."}</strong>
+              locked. {!past && <strong className="reveal-verdict">{full ? "You can pay now." : "Do not pay."}</strong>}
             </p>
           </>
         )}
@@ -452,7 +452,7 @@ function Room({ id, order, refresh, stale }: { id: bigint; order: Order; refresh
 
   const unsealed = funded && me !== "viewer" && (
     <>
-      <Reveal handle={order.locked} locked={clear.locked} busy={unseal.busy} />
+      <Reveal handle={order.locked} locked={clear.locked} busy={unseal.busy} past={state !== State.Funded} />
       {clear.locked === undefined && (
         <>
           <p className="hint">The chain says only "Funded". Sign once to read how much actually locked.</p>
