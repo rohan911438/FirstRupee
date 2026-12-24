@@ -31,7 +31,7 @@ Addresses, timing and order states are public.
 2. **Try it alone:** play the buyer or the seller against a bot wallet run by this project. **Two people:** the buyer sends the seller an invite link.
 3. Sign each step yourself. Your browser encrypts the inputs and decrypts the locked amount.
 
-The first encryption takes about 30 to 40 seconds and later ones about 15, measured on one laptop. The app starts encrypting in the background as early as it can. The free server sleeps when idle, so the bot can take a minute to wake; two-person orders do not need it.
+The first encryption takes about 30 to 50 seconds and later ones about 15 to 17, measured on one laptop. The app starts encrypting in the background as early as it can. The free server sleeps when idle, so the bot can take a minute to wake; two-person orders do not need it.
 
 ## Proven on BSC testnet
 

@@ -21,9 +21,13 @@ Orders #3 (clean) and #5 (warned) ran against the same warning list. Each `fund`
 
 What stays public: addresses, timing, order states, and everything after funding. A blocked order is never marked paid or released.
 
+## The public site, from an empty wallet
+
+On the deployed site, a new wallet with no funds got test gas from the service, traded against the bot seller as order #8, decrypted 500.00 and was released. The wallet was injected by an automated browser.
+
 ## Browser timings
 
-One laptop: first proof 29 to 39 s, later proofs 15 to 16 s, decryption call 4 to 8 s.
+One laptop: first proof 29 to 50 s, later proofs 15 to 17 s, decryption call 4 to 8 s.
 
 ## Earlier deployments
 
