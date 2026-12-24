@@ -73,6 +73,18 @@ function Elapsed({ since }: { since: number }) {
 }
 
 /** The one status line used by every step. */
+/** Decryption normally takes seconds, so a long wait gets an explanation. */
+function SlowDecrypt({ since }: { since: number }) {
+  const slow = useNow(true) - since > 30_000;
+  if (!slow) return null;
+  return (
+    <p className="hint slow">
+      Zama's test network is slow right now. Your order is safe on-chain. Keep waiting, or come back to this page and reveal later. Do not pay before you see
+      the amount.
+    </p>
+  );
+}
+
 export function Status({ task, names, job, plain }: { task: Task; names?: string[]; job?: Job; plain?: string }) {
   const shown = task.phase !== "idle" && task.phase !== "done" && (!names || names.includes(task.name ?? ""));
   return (
@@ -94,6 +106,7 @@ export function Status({ task, names, job, plain }: { task: Task; names?: string
           <Elapsed since={task.since} />
         </p>
       )}
+      {shown && task.phase === "decrypting" && <SlowDecrypt since={task.since} />}
       {shown && task.phase === "encrypting" && job && <CipherScene job={job} plain={plain} />}
     </div>
   );

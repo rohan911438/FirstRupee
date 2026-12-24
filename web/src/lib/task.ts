@@ -24,6 +24,9 @@ const REVERTS: Record<string, string> = {
 
 export function explain(error: unknown): string {
   const code = (error as { code?: number })?.code;
+  if (/not ready for decryption|readiness_check/i.test(`${(error as Error)?.message} ${((error as Error)?.cause as Error)?.message}`)) {
+    return "Zama's test network has not processed this value yet. Your order is safe. Try again in a few minutes.";
+  }
   if (error instanceof BaseError) {
     if (error.walk((e) => e instanceof UserRejectedRequestError || (e as { code?: number }).code === 4001)) {
       return "You rejected the request in your wallet. Nothing was sent.";
