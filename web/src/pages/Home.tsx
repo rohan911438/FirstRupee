@@ -1,12 +1,14 @@
+import { ArrowDown } from "lucide-react";
 import { useState } from "react";
 import { isAddress, type Address } from "viem";
 import { escrow } from "../chain/client";
+import { Mechanism } from "../components/Mechanism";
 import { Checklist, useSetup, type Role, type Setup } from "../components/Setup";
 import { Button, CopyButton, Field, ProofNote, Status, TxLink } from "../components/ui";
 import { ensureAuth, send } from "../lib/actions";
 import { discard, prepare, take } from "../lib/fhe";
 import { OUTCOMES, payerKey, type Outcome } from "../lib/fingerprint";
-import { parseMoney, same, short } from "../lib/format";
+import { money, parseMoney, same, short } from "../lib/format";
 import { useServer } from "../lib/health";
 import { usePoll, useProof } from "../lib/hooks";
 import { myOrders, orderIdFrom, STATE_NAMES } from "../lib/order";
@@ -66,7 +68,8 @@ function TryAlone({ setup, role, setRole, primary }: { setup: Setup; role: Role;
   };
 
   return (
-    <section className="card" aria-labelledby="alone">
+    <section className="card split alone" aria-labelledby="alone">
+      <div className="col">
       <h2 id="alone">Try it alone</h2>
       <p className="hint">You take one side. A bot wallet run by this project takes the other, with real testnet transactions.</p>
 
@@ -93,6 +96,9 @@ function TryAlone({ setup, role, setRole, primary }: { setup: Setup; role: Role;
         ))}
       </fieldset>
 
+      </div>
+
+      <div className="col">
       <h3>Setup for this side</h3>
       <Checklist setup={setup} primary={primary} />
 
@@ -109,8 +115,9 @@ function TryAlone({ setup, role, setRole, primary }: { setup: Setup; role: Role;
             </Button>
           </p>
         )}
-        <ProofNote job={task.busy ? undefined : job} />
-        <Status task={task} />
+        <ProofNote job={task.busy ? undefined : job} plain={money(AMOUNT)} />
+        <Status task={task} job={job} plain={money(AMOUNT)} />
+      </div>
       </div>
     </section>
   );
@@ -142,7 +149,8 @@ function TwoPeople({ setup, invited, primary }: { setup: Setup; invited?: Addres
   };
 
   return (
-    <section className="card" aria-labelledby="two">
+    <section className={invited ? "card two" : "card split two"} aria-labelledby="two">
+      <div className="col">
       <h2 id="two">Two people</h2>
       {invited && <p className="note">You were invited to sell to {short(invited)}.</p>}
       {!invited && (
@@ -156,6 +164,8 @@ function TwoPeople({ setup, invited, primary }: { setup: Setup; invited?: Addres
           )}
         </>
       )}
+      </div>
+      <div className="col">
       <h3>Selling</h3>
       <form
         onSubmit={(event) => {
@@ -189,9 +199,10 @@ function TwoPeople({ setup, invited, primary }: { setup: Setup; invited?: Addres
           Open order
         </Button>
         {setup.role !== "seller" && <p className="hint">Choose "Seller" under Your side to run the seller setup.</p>}
-        <ProofNote job={task.busy ? undefined : job} />
-        <Status task={task} />
+        <ProofNote job={task.busy ? undefined : job} plain={units ? money(units) : undefined} />
+        <Status task={task} job={job} plain={units ? money(units) : undefined} />
       </form>
+      </div>
     </section>
   );
 }
@@ -206,7 +217,7 @@ function Orders() {
   const list = [...rows].sort((a, b) => Number(b[0]) - Number(a[0]));
 
   return (
-    <section className="orders" aria-labelledby="mine">
+    <section className="card orders" aria-labelledby="mine">
       <h2 id="mine">Your orders</h2>
       {list.length === 0 ? (
         <p className="hint">None yet. Orders you open or join appear here.</p>
@@ -235,19 +246,26 @@ export function Home() {
 
   return (
     <>
-      <div className="intro">
-        <h1>Check who paid before the money locks</h1>
-        <p>
-          For P2P sellers: test cUSDC locks in full only if the payer your bank shows matches the account the buyer committed, and two other sellers have
-          not reported it. Otherwise 0.00 locks. Payer details are encrypted in your browser.
-        </p>
+      <div className="hero">
+        <div className="intro">
+          <h1>Check who paid before the money locks</h1>
+          <p>
+            For P2P sellers: test cUSDC locks in full only if the payer your bank shows matches the account the buyer committed, and two other sellers have
+            not reported it. Otherwise 0.00 locks. Payer details are encrypted in your browser.
+          </p>
+          <p>
+            <a className="btn" href={invited ? "#two" : "#alone"}>
+              {invited ? "Go to your invite" : "Try it alone"}
+              <ArrowDown size={18} aria-hidden />
+            </a>
+          </p>
+        </div>
+        <Mechanism />
       </div>
       <div className={invited ? "home invited" : "home"}>
         <TryAlone setup={setup} role={role} setRole={setRole} primary={!invited} />
-        <div className="side">
-          <TwoPeople setup={setup} invited={invited} primary={!!invited} />
-          <Orders />
-        </div>
+        <TwoPeople setup={setup} invited={invited} primary={!!invited} />
+        <Orders />
       </div>
     </>
   );

@@ -1,5 +1,5 @@
 // One order per screen. The role comes from the connected wallet, and only the current step is open.
-import { Check, ShieldAlert, ShieldCheck } from "lucide-react";
+import { Check, Lock, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { Address } from "viem";
 import { escrow, guard, publicClient, token } from "../chain/client";
@@ -72,21 +72,31 @@ function Step({ n, title, status, tx, children }: StepProps) {
   );
 }
 
-/** The one animation in the app: the sealed handle turns into the decrypted number. */
-function Reveal({ handle, locked }: { handle: string; locked?: bigint }) {
+/** The key moment: the sealed handle gives way to the decrypted number and what to do about it. */
+function Reveal({ handle, locked, busy }: { handle: string; locked?: bigint; busy: boolean }) {
   const open = locked !== undefined;
   const full = open && locked > 0n;
   return (
-    <div className={`reveal${open ? " is-open" : ""}${open && !full ? " is-zero" : ""}`}>
+    <div className={`reveal${open ? " is-open" : ""}${open && !full ? " is-zero" : ""}${busy ? " is-busy" : ""}`}>
       <span className="reveal-seal mono" aria-hidden={open}>
+        <Lock size={20} />
         {handle.slice(0, 18)}…
       </span>
       <div className="reveal-result" role="status">
         {open && (
           <>
-            {full ? <ShieldCheck size={32} aria-hidden /> : <ShieldAlert size={32} aria-hidden />}
+            <span className="reveal-icon" aria-hidden>
+              <span className="reveal-ring" />
+              {full ? <ShieldCheck size={40} /> : <ShieldAlert size={40} />}
+            </span>
             <p>
-              <span className="reveal-number mono">{money(locked)}</span> locked. {full ? "Safe to pay." : "Do not pay."}
+              <span className="sr">{money(locked)}</span>
+              <span className="reveal-number mono" aria-hidden>
+                {[...money(locked)].map((digit, i) => (
+                  <span key={i}>{digit}</span>
+                ))}
+              </span>{" "}
+              locked. <strong className="reveal-verdict">{full ? "Safe to pay." : "Do not pay."}</strong>
             </p>
           </>
         )}
@@ -147,6 +157,8 @@ function Room({ id, order, refresh, stale }: { id: bigint; order: Order; refresh
     0,
   );
   const job = myTurnToType ? myJob : botJob;
+  const spoken = (p: Payer) => `${p.name} ${p.digits}`;
+  const plain = myTurnToType ? (validPayer(payer) ? spoken(payer) : undefined) : spoken(state === State.Opened ? botCommits : botSees);
 
   const needsSeller = me === "seller" && state === State.Accepted;
   const setup = useSetup("seller", needsSeller);
@@ -335,7 +347,7 @@ function Room({ id, order, refresh, stale }: { id: bigint; order: Order; refresh
           <Button variant="primary" onClick={commit} loading={busy} disabled={payerValue === undefined}>
             Commit this account
           </Button>
-          <ProofNote job={busy ? undefined : job} />
+          <ProofNote job={busy ? undefined : job} plain={plain} />
         </>
       );
     } else if (me === "seller" && botBuys) {
@@ -345,7 +357,7 @@ function Room({ id, order, refresh, stale }: { id: bigint; order: Order; refresh
             The bot buyer will commit <strong>{botCommits.name}</strong> <span className="mono">{botCommits.digits}</span>.
           </p>
           {botButton("Let the bot buyer commit", botDo("accept", [State.Accepted, State.Funded], { user: bot?.botBuyer ?? order.buyer, payer: botCommits }))}
-          <ProofNote job={busy ? undefined : job} />
+          <ProofNote job={busy ? undefined : job} plain={plain} />
         </>
       );
     } else {
@@ -364,7 +376,7 @@ function Room({ id, order, refresh, stale }: { id: bigint; order: Order; refresh
           <Button variant="primary" onClick={lock} loading={busy} disabled={payerValue === undefined || !setup.ready}>
             Lock the order
           </Button>
-          <ProofNote job={busy ? undefined : job} />
+          <ProofNote job={busy ? undefined : job} plain={plain} />
         </>
       );
     } else if (me === "buyer" && botSells) {
@@ -374,7 +386,7 @@ function Room({ id, order, refresh, stale }: { id: bigint; order: Order; refresh
             The bot seller's bank will show <strong>{botSees.name}</strong> <span className="mono">{botSees.digits}</span>. It enters this and locks.
           </p>
           {botButton("Let the bot seller check and lock", botDo("fund", [State.Funded], { user: bot?.botSeller ?? order.seller, payer: botSees }))}
-          <ProofNote job={busy ? undefined : job} />
+          <ProofNote job={busy ? undefined : job} plain={plain} />
         </>
       );
     } else {
@@ -384,7 +396,7 @@ function Room({ id, order, refresh, stale }: { id: bigint; order: Order; refresh
 
   const unsealed = funded && me !== "viewer" && (
     <>
-      <Reveal handle={order.locked} locked={clear.locked} />
+      <Reveal handle={order.locked} locked={clear.locked} busy={unseal.busy} />
       {clear.locked === undefined && (
         <>
           <p className="hint">The chain says only "Funded". Sign once to read how much actually locked.</p>
@@ -573,7 +585,7 @@ function Room({ id, order, refresh, stale }: { id: bigint; order: Order; refresh
 
           <div className="actions">
             {cancel}
-            <Status task={task} />
+            <Status task={task} job={job} plain={plain} />
           </div>
         </div>
       </div>

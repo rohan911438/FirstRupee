@@ -365,19 +365,35 @@ form .field,
 .how li {
   max-width: var(--measure);
 }
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-24);
+  align-items: center;
+  margin-bottom: var(--s-32);
+}
+.hero .intro {
+  margin: 0;
+}
 .home {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--s-16);
   align-items: start;
 }
-.home.invited > .side {
+.home.invited > .two {
   order: -1;
 }
-.side {
+.split,
+.col {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--s-16);
+  align-content: start;
+  gap: var(--s-12);
+}
+h2[id],
+.two {
+  scroll-margin-top: var(--s-16);
 }
 .card {
   display: grid;
@@ -460,6 +476,9 @@ input[type="radio"] {
 }
 .orders ul {
   list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  column-gap: var(--s-24);
 }
 .orders li {
   display: flex;
@@ -573,59 +592,6 @@ input[type="radio"] {
 .step-body > .payer,
 .step-body > div:has(> .checklist) {
   justify-self: stretch;
-}
-
-/* The reveal */
-.reveal {
-  display: grid;
-  min-height: 7rem;
-  padding: var(--s-16);
-  border-radius: var(--radius);
-  background: var(--ledger);
-  color: var(--ledger-text);
-  overflow: hidden;
-}
-.reveal > * {
-  grid-area: 1 / 1;
-  align-self: center;
-}
-.reveal-seal {
-  color: var(--seal);
-  transition:
-    opacity 250ms var(--ease),
-    transform 250ms var(--ease);
-}
-.reveal-result {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--s-12);
-  font-size: var(--t-20);
-  font-weight: 600;
-  opacity: 0;
-  transform: translateY(0.75rem) scale(0.96);
-  transition:
-    opacity 450ms var(--ease) 200ms,
-    transform 450ms var(--ease) 200ms;
-}
-.reveal-number {
-  font-size: var(--t-amount);
-}
-.reveal.is-open .reveal-seal {
-  opacity: 0;
-  transform: translateY(-0.75rem);
-}
-.reveal.is-open .reveal-result {
-  opacity: 1;
-  transform: none;
-}
-.reveal.is-open {
-  background: var(--ok-bg);
-  color: var(--ok);
-}
-.reveal.is-zero {
-  background: var(--stop-bg);
-  color: var(--stop);
 }
 
 /* Lens */
@@ -789,8 +755,13 @@ td {
 }
 
 @media (min-width: 900px) {
-  .home {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  .hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 27rem);
+    gap: var(--s-48);
+  }
+  .split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--s-32);
   }
   .room {
     grid-template-columns: minmax(0, 1fr) var(--lens);

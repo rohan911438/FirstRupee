@@ -22,8 +22,17 @@ const Address = ({ value, note }: { value: string; note?: string }) => (
   </>
 );
 
+// Keyed by the value, so a handle that changes on chain arrives again.
 const Handle = ({ value }: { value: string }) =>
-  value === ZERO_HANDLE ? <span className="muted">not set yet</span> : <span className="mono seal" title={value}>{`${value.slice(0, 12)}…${value.slice(-8)}`}</span>;
+  value === ZERO_HANDLE ? (
+    <span className="muted">not set yet</span>
+  ) : (
+    <span key={value} className="mono seal handle" title={value}>
+      {[value.slice(0, 6), value.slice(6, 12), "…", value.slice(-8, -4), value.slice(-4)].map((part, i) => (
+        <span key={i}>{part}</span>
+      ))}
+    </span>
+  );
 
 interface Props {
   order: Order;
@@ -58,7 +67,7 @@ export function Lens({ order, clear, party, notes, payer, events, eventsFailed, 
       </div>
 
       {tab === 0 ? (
-        <div role="tabpanel" id="panel-0" aria-labelledby="tab-0">
+        <div key="you" role="tabpanel" id="panel-0" aria-labelledby="tab-0">
           {party ? (
             <dl>
               <dt>Order amount</dt>
@@ -88,7 +97,7 @@ export function Lens({ order, clear, party, notes, payer, events, eventsFailed, 
           )}
         </div>
       ) : (
-        <div role="tabpanel" id="panel-1" aria-labelledby="tab-1">
+        <div key="chain" role="tabpanel" id="panel-1" aria-labelledby="tab-1">
           <dl>
             <dt>Seller</dt>
             <dd>

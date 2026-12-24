@@ -48,6 +48,8 @@ export interface Job {
   /** When the proof started being built, for an honest elapsed time. */
   startedAt?: number;
   seconds?: number;
+  /** The real ciphertext handle, once the proof exists. */
+  handle?: Hex;
   urgent: boolean;
   promise: Promise<Proof>;
   run: () => Promise<void>;
@@ -116,7 +118,8 @@ export function prepare(user: Address, type: InputType, value: bigint): Job {
         job.status = "ready";
         job.seconds = (Date.now() - job.startedAt) / 1000;
         performance.measure("fhe:encrypt", { start: performance.now() - job.seconds * 1000 });
-        resolve({ handle: hex(out.encryptedValues[0]), proof: hex(out.inputProof) });
+        job.handle = hex(out.encryptedValues[0]);
+        resolve({ handle: job.handle, proof: hex(out.inputProof) });
       } catch (error) {
         console.error("encryption failed", error);
         job.status = "failed";

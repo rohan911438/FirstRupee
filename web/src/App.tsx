@@ -17,6 +17,7 @@ export function App() {
 
   return (
     <Shell>
+      <div className="page" key={path}>
       {order ? (
         <OrderRoom key={order} id={order} />
       ) : path === "/how" ? (
@@ -29,6 +30,7 @@ export function App() {
           <a href="/">Back to start</a>
         </div>
       )}
+      </div>
     </Shell>
   );
 }

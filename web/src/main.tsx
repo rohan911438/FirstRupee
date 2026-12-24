@@ -11,6 +11,7 @@ import { ServerProvider } from "./lib/health";
 import { WalletProvider } from "./lib/wallet";
 import "./tokens.css";
 import "./styles.css";
+import "./motion.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

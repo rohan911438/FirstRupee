@@ -5,6 +5,7 @@ import type { Job } from "../lib/fhe";
 import type { Payer } from "../lib/fingerprint";
 import { short } from "../lib/format";
 import { useNow } from "../lib/hooks";
+import { CipherScene } from "./CipherScene";
 import type { Phase, Task } from "../lib/task";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -72,7 +73,7 @@ function Elapsed({ since }: { since: number }) {
 }
 
 /** The one status line used by every step. */
-export function Status({ task, names }: { task: Task; names?: string[] }) {
+export function Status({ task, names, job, plain }: { task: Task; names?: string[]; job?: Job; plain?: string }) {
   const shown = task.phase !== "idle" && task.phase !== "done" && (!names || names.includes(task.name ?? ""));
   return (
     <div role="status" className="status-slot">
@@ -93,14 +94,16 @@ export function Status({ task, names }: { task: Task; names?: string[] }) {
           <Elapsed since={task.since} />
         </p>
       )}
+      {shown && task.phase === "encrypting" && job && <CipherScene job={job} plain={plain} />}
     </div>
   );
 }
 
 /** What the background encryption of one value is doing. */
-export function ProofNote({ job }: { job?: Job }) {
+export function ProofNote({ job, plain }: { job?: Job; plain?: string }) {
   if (!job) return null;
   return (
+    <div className="proof">
     <p className="hint">
       {job.status === "ready" && (
         <>
@@ -115,6 +118,8 @@ export function ProofNote({ job }: { job?: Job }) {
       )}
       {job.status === "failed" && "Encryption failed. It will be retried when you press the button."}
     </p>
+    <CipherScene job={job} plain={plain} />
+    </div>
   );
 }
 
