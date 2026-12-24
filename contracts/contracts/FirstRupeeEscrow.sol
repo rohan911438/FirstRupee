@@ -91,7 +91,8 @@ contract FirstRupeeEscrow is ZamaBscConfig {
     /// @notice Seller enters what the bank alert showed. Locks the full amount or zero.
     function fund(uint256 id, externalEuint128 encryptedSeen, bytes calldata proof) external {
         Order storage order = _orders[id];
-        if (msg.sender != order.seller) revert NotAllowed();
+        // A removed seller loses access to the warning list, including through orders opened earlier.
+        if (msg.sender != order.seller || !guard.isReporter(msg.sender)) revert NotAllowed();
         if (order.state != State.Accepted) revert WrongState();
         // State first: the token and guard calls below are external.
         order.deadline = uint64(block.timestamp + PAY_WINDOW);
@@ -132,6 +133,8 @@ contract FirstRupeeEscrow is ZamaBscConfig {
         if (msg.sender != order.seller) revert NotAllowed();
         State state = order.state;
         if (state != State.Funded && state != State.Paid && state != State.Disputed) revert WrongState();
+        // Releasing confirms the rupees arrived, so the seller can still report a buyer who never marked paid.
+        order.paid = true;
         _settle(id, order.buyer, State.Released);
     }
 

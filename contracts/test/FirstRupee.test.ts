@@ -263,6 +263,24 @@ describe("FirstRupee", function () {
     expect(await balance(buyer)).to.equal(AMOUNT);
   });
 
+  it("stops a removed seller using an order opened earlier", async function () {
+    const sum = await enc64(1n, c);
+    await (await escrow.connect(c).openOrder(buyer.address, sum.externalEuint64, sum.inputProof)).wait();
+    const mine = await enc128(HONEST, buyer);
+    await (await escrow.connect(buyer).accept(1n, mine.externalEuint128, mine.inputProof)).wait();
+    await (await guard.removeReporter(c.address)).wait();
+    const bank = await enc128(HONEST, c);
+    await expect(escrow.connect(c).fund(1n, bank.externalEuint128, bank.inputProof)).to.be.revertedWithCustomError(escrow, "NotAllowed");
+  });
+
+  it("lets a seller report after releasing an order the buyer never marked paid", async function () {
+    const { id } = await order(a, MULE);
+    await (await escrow.connect(a).release(id)).wait();
+    await (await escrow.connect(a).report(id)).wait();
+    await warn(b, MULE);
+    expect(await locked((await order(c, MULE)).id)).to.equal(0n);
+  });
+
   it("builds the same fingerprint from either masked form", function () {
     expect(fingerprint("ASHA VERMA", "xxxxxx3210")).to.equal(HONEST);
     expect(fingerprint("Asha Verma", "XXXXXX3211")).to.not.equal(HONEST);
