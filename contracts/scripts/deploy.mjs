@@ -59,7 +59,8 @@ for (const [i, person] of people.entries()) {
 
 const erc20 = parseAbi(["function allowance(address owner, address spender) view returns (uint256)"]);
 const operator = parseAbi(["function isOperator(address holder, address spender) view returns (bool)"]);
-const supply = 2_000_000_000n; // 2,000 mock USDC
+// 1,000,000 mock USDC, so abandoned or repeated demo orders can never leave the demo seller short.
+const supply = 1_000_000_000_000n;
 const until = Math.floor(Date.now() / 1000) + 60 * 24 * 60 * 60;
 for (const seller of sellers) {
   const me = seller.account.address;

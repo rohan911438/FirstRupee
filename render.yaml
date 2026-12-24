@@ -14,7 +14,7 @@ services:
       - key: WEB_ORIGIN
         sync: false
       - key: DAILY_LIMIT
-        value: "100"
+        value: "60"
       - key: SELLER_A_KEY
         sync: false
       - key: SELLER_B_KEY

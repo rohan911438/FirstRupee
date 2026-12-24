@@ -39,7 +39,12 @@ export function createApp({
   runTimeoutMs = 180_000,
   actions,
   orderTtlMs = 15 * 60_000,
+  perClientDaily = 15,
+  settleMs = 60_000,
 }) {
+  // Clients with a job queued or running, and new orders per client today.
+  const active = new Set();
+  const used = new Map();
   // Interactive orders. The random id is the only way to act on one.
   const orders = new Map();
   const runs = new Map();
@@ -51,7 +56,8 @@ export function createApp({
   let day = "";
   let today = 0;
 
-  function enqueue(scenario, ids, work, after) {
+  function enqueue(client, scenario, ids, work, after, onFail = () => {}) {
+    active.add(client);
     const entry = {
       runId: randomUUID(),
       scenario,
@@ -74,9 +80,12 @@ export function createApp({
           reject(controller.signal.reason);
         }, runTimeoutMs);
       });
+      let pending;
       try {
-        const onStep = (id, patch) => Object.assign(entry.steps.find((s) => s.id === id), patch);
-        const { result } = await Promise.race([work(onStep, controller.signal), expired]);
+        // Late updates from a timed-out run must not change what was reported.
+        const onStep = (id, patch) => controller.signal.aborted || Object.assign(entry.steps.find((s) => s.id === id), patch);
+        pending = work(onStep, controller.signal);
+        const { result } = await Promise.race([pending, expired]);
         entry.result = result;
         entry.status = "done";
       } catch (error) {
@@ -84,8 +93,14 @@ export function createApp({
         entry.status = "error";
         entry.error = "The run did not finish, so this payer was not checked.";
         for (const step of entry.steps) if (step.state === "active") step.state = "failed";
+        onFail();
+        // Let an abandoned run finish before the next one uses the same wallets.
+        if (controller.signal.aborted) {
+          await Promise.race([pending.catch(() => {}), new Promise((resolve) => setTimeout(resolve, settleMs).unref())]);
+        }
       } finally {
         clearTimeout(timer);
+        active.delete(client);
       }
       // Runs after success and failure alike, so the demo seller never drains.
       await after(entry).catch((error) => console.error("replenish failed:", error.shortMessage ?? error.message));
@@ -94,28 +109,25 @@ export function createApp({
     return entry;
   }
 
-  const start = (scenario) => {
+  const start = (client, scenario) => {
     const ids = scenario === "clean" ? ["open", "accept", "fund", "confirm", "paid", "release"] : ["open", "accept", "fund", "confirm"];
-    return enqueue(scenario, ids, (onStep, signal) => run(scenario, onStep, signal), () => afterRun(scenario));
+    return enqueue(client, scenario, ids, (onStep, signal) => run(scenario, onStep, signal), () => afterRun(scenario));
   };
 
   /** Runs one interactive action. A failed action ends the order. */
-  function perform(order, ids, work, fatal = true) {
+  function perform(client, order, ids, work, fatal = true) {
     order.busy = true;
     return enqueue(
+      client,
       "custom",
       ids,
-      async (onStep, signal) => {
-        try {
-          return await work(onStep, signal);
-        } catch (error) {
-          if (fatal) order.stage = "failed";
-          throw error;
-        }
-      },
+      work,
       async () => {
         order.busy = false;
-        await afterRun(order.stage === "released" ? "clean" : "custom");
+        await afterRun("custom");
+      },
+      () => {
+        if (fatal) order.stage = "failed";
       },
     );
   }
@@ -126,35 +138,40 @@ export function createApp({
     if (!order) return;
     if (order.busy) return void setTimeout(() => expire(id), orderTtlMs).unref();
     orders.delete(id);
-    if (order.locked && order.locked !== "0.00" && order.stage !== "released") {
+    // Also covers a fund that was mined after we stopped waiting. A needless call is refused before sending.
+    if (order.chainId && order.locked !== "0.00" && order.stage !== "released") {
       queue = queue.then(() => actions.giveBack(order.chainId).catch(() => {}));
     }
   }
 
-  function createOrder(payer) {
+  function createOrder(client, payer) {
     const id = randomUUID();
     const order = { stage: "new", busy: false };
     orders.set(id, order);
     setTimeout(() => expire(id), orderTtlMs).unref();
-    const entry = perform(order, ["open", "accept"], async (onStep, signal) => {
+    const entry = perform(client, order, ["open", "accept"], async (onStep, signal) => {
       order.chainId = (await actions.begin(payer, onStep, signal)).orderId;
+      signal.throwIfAborted();
       order.stage = "accepted";
       return { result: { orderId: String(order.chainId), agreed: actions.agreed } };
     });
     return { orderId: id, runId: entry.runId };
   }
 
-  function actOn(order, action, payer) {
-    const entry = perform(order, ACTIONS[action].steps, async (onStep, signal) => {
+  function actOn(client, order, action, payer) {
+    // One warning attempt per order, whatever happens to it.
+    if (action === "report") order.reported = true;
+    const entry = perform(client, order, ACTIONS[action].steps, async (onStep, signal) => {
       if (action === "fund") {
         const { locked, fundTx } = await actions.fund(order.chainId, payer, onStep, signal);
+        signal.throwIfAborted();
         order.locked = locked;
         order.stage = "funded";
         return { result: { orderId: String(order.chainId), agreed: actions.agreed, locked, fundTx } };
       }
       await actions[action](order.chainId, onStep, signal);
-      if (action === "report") order.reported = true;
-      else order.stage = action === "paid" ? "paid" : "released";
+      signal.throwIfAborted();
+      if (action !== "report") order.stage = action === "paid" ? "paid" : "released";
       return { result: { orderId: String(order.chainId), agreed: actions.agreed, locked: order.locked } };
       // A warning is optional: the seller holds at most 10, and a refused one must not end the order.
     }, action !== "report");
@@ -180,15 +197,21 @@ export function createApp({
     }
   }
 
+  // Render sits behind Cloudflare, which sets cf-connecting-ip itself. Otherwise use what the last proxy added.
+  const clientOf = (request) =>
+    request.headers["cf-connecting-ip"] || request.headers["x-forwarded-for"]?.split(",").at(-1).trim() || request.socket.remoteAddress;
+
   /** Counts a new order against the per-client and daily limits. */
-  function admit(request) {
+  function admit(client) {
     const now = new Date().toISOString().slice(0, 10);
-    if (now !== day) [day, today] = [now, 0];
-    // Each run spends test gas, so cap the queue and the day.
-    // The last forwarded address is the one the host's proxy added.
-    const client = request.headers["x-forwarded-for"]?.split(",").at(-1).trim() || request.socket.remoteAddress;
+    if (now !== day) {
+      [day, today] = [now, 0];
+      used.clear();
+    }
+    // Each run spends test gas, so cap the queue, each visitor and the day.
     const tooSoon = Date.now() - (lastRun.get(client) ?? 0) < cooldownMs;
-    if (tooSoon || waiting >= maxQueued || today >= perDay) return false;
+    if (tooSoon || waiting >= maxQueued || today >= perDay || (used.get(client) ?? 0) >= perClientDaily) return false;
+    used.set(client, (used.get(client) ?? 0) + 1);
     if (lastRun.size > 1000) lastRun.clear();
     lastRun.set(client, Date.now());
     today++;
@@ -229,15 +252,18 @@ export function createApp({
       const state = health();
       if (!state.ready) return reply(response, 503, { error: state.reason });
 
+      const client = clientOf(request);
+      // One job per visitor at a time, so nobody can fill the queue.
+      if (active.has(client)) return reply(response, 429, { error: "Your previous step is still running." });
       if (id) {
         const order = orders.get(id);
         if (!order) return reply(response, 404, { error: "This order has expired. Start a new one." });
         if (order.busy || !ACTIONS[name].allowed(order)) return reply(response, 409, { error: "That step is not available now" });
         if (waiting >= maxQueued) return reply(response, 429, { error: "The demo is busy. Try again in a moment." });
-        return reply(response, 202, actOn(order, name, input.payer));
+        return reply(response, 202, actOn(client, order, name, input.payer));
       }
-      if (!admit(request)) return reply(response, 429, { error: "The demo is busy. Try again in a moment." });
-      return reply(response, 202, action ? createOrder(input.payer) : { runId: start(input.scenario).runId });
+      if (!admit(client)) return reply(response, 429, { error: "The demo is busy. Try again in a moment." });
+      return reply(response, 202, action ? createOrder(client, input.payer) : { runId: start(client, input.scenario).runId });
     }
 
     return reply(response, 404, { error: "Not found" });

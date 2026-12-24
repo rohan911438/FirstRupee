@@ -71,14 +71,19 @@ test("a hung run times out and the queue moves on", async () => {
   const base = await serve({
     cooldownMs: 0,
     runTimeoutMs: 30,
+    settleMs: 20,
     run: () => (++calls === 1 ? new Promise(() => {}) : Promise.resolve({ result: {} })),
   });
   const first = await (await post(base, '{"scenario":"clean"}')).json();
-  const second = await (await post(base, '{"scenario":"clean"}')).json();
+  const second = await (
+    await fetch(`${base}/api/runs`, { method: "POST", body: '{"scenario":"clean"}', headers: from("other") })
+  ).json();
   await new Promise((resolve) => setTimeout(resolve, 100));
   assert.equal((await (await fetch(`${base}/api/runs/${first.runId}`)).json()).status, "error");
   assert.equal((await (await fetch(`${base}/api/runs/${second.runId}`)).json()).status, "done");
 });
+
+const from = (ip) => ({ "content-type": "application/json", "cf-connecting-ip": ip });
 
 const fake = (over = {}) => ({
   agreed: "500.00",
@@ -147,6 +152,39 @@ test("a refused warning leaves the order open for release", async () => {
     await settle();
   }
   assert.equal((await send(base, `/api/orders/${orderId}/release`, {})).status, 202);
+});
+
+test("one visitor cannot hold more than one slot, or more than their daily share", async () => {
+  let finish;
+  const base = await serve({ cooldownMs: 0, perClientDaily: 2, run: () => new Promise((resolve) => (finish = () => resolve({ result: {} }))) });
+  const go = (ip) => fetch(`${base}/api/runs`, { method: "POST", body: '{"scenario":"clean"}', headers: from(ip) });
+  assert.equal((await go("a")).status, 202);
+  assert.equal((await go("a")).status, 429);
+  assert.equal((await go("b")).status, 202);
+  await settle();
+  finish();
+  await settle();
+  finish();
+  await settle();
+  assert.equal((await go("a")).status, 202);
+  await settle();
+  finish();
+  await settle();
+  assert.equal((await go("a")).status, 429);
+});
+
+test("a timed-out step ends the order and ignores late results", async () => {
+  let done;
+  const slow = () => new Promise((resolve) => (done = () => resolve({ locked: "500.00", fundTx: "0x1" })));
+  const base = await serve({ actions: fake({ fund: slow }), cooldownMs: 0, runTimeoutMs: 40, settleMs: 40 });
+  const { orderId } = await send(base, "/api/orders", { payer });
+  await settle();
+  const { runId } = await send(base, `/api/orders/${orderId}/fund`, { payer });
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  done();
+  await settle();
+  assert.equal((await (await fetch(`${base}/api/runs/${runId}`)).json()).status, "error");
+  assert.equal((await send(base, `/api/orders/${orderId}/paid`, {})).status, 409);
 });
 
 test("caps runs per day", async () => {
