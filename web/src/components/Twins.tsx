@@ -1,7 +1,8 @@
 import { Ban, Lock, LockOpen } from "lucide-react";
 import { useState } from "react";
 import { txUrl, type Health } from "../api";
-import type { Run, Scenario } from "../data";
+import { SCENARIOS, type Run, type Scenario } from "../data";
+import { Elapsed } from "./DemoStage";
 
 function Twin({ name, run, open }: { name: string; run: Run | undefined; open: boolean }) {
   const locked = open ? run?.result?.locked : undefined;
@@ -29,7 +30,7 @@ function Twin({ name, run, open }: { name: string; run: Run | undefined; open: b
             <span className="seal" hidden={!run} aria-hidden={Boolean(locked)}>
               <span />
               <span />
-              <span className="sr-only">encrypted value</span>
+              <span className="sr-only">{run && !run.live ? "value that would be encrypted" : "encrypted value"}</span>
             </span>
             <span className="opened">
               <span className="amount mono">
@@ -51,10 +52,14 @@ interface Props {
   runs: Partial<Record<Scenario, Run>>;
   health: Health | undefined;
   busy: boolean;
+  /** A step of "Try it yourself" is running. */
+  ownOrderBusy: boolean;
   onRunBoth: () => void;
 }
 
-export function Twins({ runs, health, busy, onRunBoth }: Props) {
+export function Twins({ runs, health, busy, ownOrderBusy, onRunBoth }: Props) {
+  const running = Object.values(runs).find((run) => run.status === "queued" || run.status === "running");
+  const step = running?.steps.find((s) => s.state === "active")?.label;
   const clean = runs.clean?.result ? runs.clean : undefined;
   const warned = runs.warned?.result ? runs.warned : undefined;
   const ready = Boolean(clean && warned);
@@ -67,8 +72,12 @@ export function Twins({ runs, health, busy, onRunBoth }: Props) {
 
   return (
     <section className="wrap section" aria-labelledby="twins-title">
-      <h2 id="twins-title">Same outside, different inside.</h2>
-      <p className="lede">A clean order and a warned order, as an outsider sees them. Only the seller and buyer can decrypt the amount.</p>
+      <h2 id="twins-title">{health ? "What an outsider sees." : "What an outsider is meant to see."}</h2>
+      <p className="lede">
+        {health
+          ? "A clean order and a warned order, as an outsider sees them. Only the seller and buyer can decrypt the amount."
+          : "Simulated. Up to funding only; later steps differ. Not yet compared on testnet."}
+      </p>
 
       <div className="twins">
         <Twin name="Clean order" run={clean} open={open} />
@@ -92,6 +101,13 @@ export function Twins({ runs, health, busy, onRunBoth }: Props) {
             {busy ? "A run is in progress" : "Run clean and warned"}
           </button>
         )}
+        {!ready && running && (
+          <p className="progress">
+            {SCENARIOS[running.scenario].name}: {step ?? "waiting to start"}. <Elapsed key={running.startedAt} run={running} />
+          </p>
+        )}
+        {!ready && ownOrderBusy && <p className="progress">Waiting for your own order to finish its step.</p>}
+        {ready && <p className="progress">Both orders already ran. These cards use the runs from the demo above.</p>}
       </div>
       {!ready && <p className="muted">The seals can be opened once both runs have a result.</p>}
       {ready && (
@@ -106,7 +122,7 @@ export function Twins({ runs, health, busy, onRunBoth }: Props) {
       </p>
       {ready && clean!.live && warned!.live && (
         <p className="same">
-          Up to funding: same calls, same events.
+          Up to funding: same calls, same events. Gas has not been compared.
           {links[0] && links[1] && (
             <>
               {" "}

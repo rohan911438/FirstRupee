@@ -33,9 +33,18 @@ function sentence(run: Run | undefined, mode: Mode) {
   return run.status === "queued" ? `${name} is waiting in the queue.` : `${name} is running.`;
 }
 
+function lastResult(run: Run | undefined) {
+  if (!run) return "Not run yet.";
+  const sim = run.live ? "" : " (simulated)";
+  if (run.status === "error") return `Last run: not checked. Do not proceed.${sim}`;
+  if (!run.result) return "Running now.";
+  return run.result.locked === "0.00" ? `Last run: locked nothing.${sim}` : `Last run: locked ${run.result.locked} in full.${sim}`;
+}
+
 interface Props {
   mode: Mode;
   run: Run | undefined;
+  runs: Partial<Record<Scenario, Run>>;
   busy: boolean;
   /** A request from "Try it yourself" is running. */
   blocked: boolean;
@@ -44,7 +53,7 @@ interface Props {
   onRun: (scenario: Scenario) => void;
 }
 
-export function DemoStage({ mode, run, busy, blocked, scenario, onPick, onRun }: Props) {
+export function DemoStage({ mode, run, runs, busy, blocked, scenario, onPick, onRun }: Props) {
   const health = mode.kind === "live" ? mode.health : undefined;
   const failed = run?.status === "error";
 
@@ -69,6 +78,7 @@ export function DemoStage({ mode, run, busy, blocked, scenario, onPick, onRun }:
               <input type="radio" name="scenario" value={id} checked={scenario === id} onChange={() => onPick(id)} />
               <span className="choice-name">{SCENARIOS[id].name}</span>
               <span className="choice-hint">{SCENARIOS[id].hint}</span>
+              <span className="choice-last">{lastResult(runs[id])}</span>
             </label>
           ))}
         </fieldset>
@@ -84,7 +94,7 @@ export function DemoStage({ mode, run, busy, blocked, scenario, onPick, onRun }:
       </p>
       {run && (
         <p className="elapsed">
-          Time since start: <Elapsed key={run.startedAt} run={run} />
+          {run.endedAt ? "Took" : "Time since start:"} <Elapsed key={run.startedAt} run={run} />
         </p>
       )}
 

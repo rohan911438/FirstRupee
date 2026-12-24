@@ -24,7 +24,9 @@ export function App() {
       </a>
       <aside className="banner" aria-label="Demo status">
         <ul aria-label="Demo conditions">
-          <li>{health?.network === "local" ? "local test chain" : "BSC testnet"}</li>
+          <li>
+            {mode.kind === "preview" ? "preview: no chain" : mode.kind === "checking" ? "checking server" : health?.network === "local" ? "local test chain" : "BSC testnet"}
+          </li>
           <li>test token: mock USDC</li>
           <li>simulated bank alert</li>
           <li>synthetic names</li>
@@ -54,22 +56,24 @@ export function App() {
         <DemoStage
           mode={mode}
           run={runs[scenario]}
+          runs={runs}
           busy={busy}
           blocked={order.busy}
           scenario={scenario}
           onPick={setPicked}
           onRun={(id) => void run(id)}
         />
-        <TryIt mode={mode} order={order} blocked={busy || mode.kind === "checking"} />
         <Twins
           runs={runs}
           health={health}
           busy={busy || order.busy || mode.kind === "checking"}
+          ownOrderBusy={order.busy}
           onRunBoth={() => {
             setPicked("warned");
             void run("clean", "warned");
           }}
         />
+        <TryIt mode={mode} order={order} blocked={busy || mode.kind === "checking"} />
         <Access />
       </main>
       <Limits health={health} />

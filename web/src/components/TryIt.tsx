@@ -10,6 +10,8 @@ import { Vault } from "./Vault";
 
 const account = ({ name, digits }: Payer) => `${name.toUpperCase()} XXXXXX${digits}`;
 
+const NEHA: Payer = { name: "Neha Singh", digits: "1111" };
+
 // The server's own rules.
 const NAME = /^[A-Za-z][A-Za-z .]{1,39}$/;
 const DIGITS = /^\d{4}$/;
@@ -21,10 +23,12 @@ interface FormProps {
   initial?: Payer;
   disabled: boolean;
   loading: boolean;
+  /** Buttons that fill the fields. They send nothing. */
+  quick: [label: string, payer: Payer][];
   onSubmit: (payer: Payer) => void;
 }
 
-function PayerForm({ id, legend, submit, initial, disabled, loading, onSubmit }: FormProps) {
+function PayerForm({ id, legend, submit, initial, disabled, loading, quick, onSubmit }: FormProps) {
   const [name, setName] = useState(initial?.name ?? "");
   const [digits, setDigits] = useState(initial?.digits ?? "");
   const [tried, setTried] = useState(false);
@@ -45,6 +49,22 @@ function PayerForm({ id, legend, submit, initial, disabled, loading, onSubmit }:
       <p id={`${id}-rule`} className="muted">
         {legend}. Made-up names only, never a real person's details.
       </p>
+      <div className="actions" role="group" aria-label="Fill the fields">
+        {quick.map(([label, payer]) => (
+          <button
+            key={label}
+            type="button"
+            className="btn btn-quiet btn-fill"
+            disabled={disabled}
+            onClick={() => {
+              setName(payer.name);
+              setDigits(payer.digits);
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       <div className="field">
         <label htmlFor={`${id}-name`}>Name</label>
         <input
@@ -121,7 +141,7 @@ function sentence(order: Order, live: boolean, checking: boolean) {
     case "commit":
       return "Now the buyer: commit the paying account. Nothing has been sent yet.";
     case "accepted":
-      return `${prefix}The order is open and the buyer has committed. Seller: type what the bank alert shows.`;
+      return `${prefix}The buyer committed an account and sent ₹1 from it (simulated), not the rest. Seller: type what your bank alert shows.`;
     case "funded":
       return order.locked === AMOUNT
         ? `${prefix}Funded in full. ${AMOUNT} of ${AMOUNT} is locked. The buyer can now see payment details.`
@@ -196,6 +216,7 @@ export function TryIt({ mode, order: { order, live, busy, open, send, reset }, b
       ) : phase === "accepted" ? (
         <>
           {order.error && notChecked}
+          <p className="next">The buyer sent ₹1. Type the name your bank alert shows.</p>
           <PayerForm
             key="seen"
             id="try-seen"
@@ -203,6 +224,10 @@ export function TryIt({ mode, order: { order, live, busy, open, send, reset }, b
             submit="Send what the alert shows"
             disabled={disabled}
             loading={loading("fund")}
+            quick={[
+              ["Same account", buyer!],
+              ...(account(buyer!) === account(NEHA) ? [] : [["Different account (Neha Singh 1111)", NEHA] as [string, Payer]]),
+            ]}
             onSubmit={(payer) => void send("fund", payer)}
           />
         </>
@@ -258,12 +283,13 @@ export function TryIt({ mode, order: { order, live, busy, open, send, reset }, b
             initial={{ name: "Asha Verma", digits: "3210" }}
             disabled={disabled}
             loading={loading("create")}
+            quick={[["Warned account (Ravi Kumar 9999)", { name: "Ravi Kumar", digits: "9999" }]]}
             onSubmit={(payer) => void send("create", payer)}
           />
         </>
       ) : phase === "accepted" ? (
         <>
-          {order.error ? notChecked : <p className="next">Committed. Waiting for the seller to enter the bank alert. Do not pay yet.</p>}
+          {order.error ? notChecked : <p className="next">Committed. Now send ₹1 from this account (simulated). Do not send the rest yet.</p>}
         </>
       ) : (
         <>
@@ -304,12 +330,12 @@ export function TryIt({ mode, order: { order, live, busy, open, send, reset }, b
       <h2 id="try-title">Try it yourself.</h2>
       <p className="lede">
         {health
-          ? "You choose what the seller and buyer type. The demo operator holds the test wallets, and each step sends real testnet transactions."
+          ? "You choose what the seller and buyer type. Our demo server receives what you type and encrypts it; a real app would do that in your browser. It holds the test wallets, and each step sends real testnet transactions."
           : "You play the seller and the buyer. This preview is simulated in your browser: nothing is sent, so there are no transaction hashes."}
       </p>
       <p className="hint">
-        Synthetic payers to try: commit <span className="mono">Asha Verma / 3210</span> and type the same as seller to fund in full. Type a
-        different account, such as <span className="mono">Neha Singh / 1111</span>, for a mismatch. Use{" "}
+        Synthetic payers to try: commit <span className="mono">Asha Verma / 3210</span>, send the ₹1 (simulated), and type the same as seller to
+        fund in full. Type a different account, such as <span className="mono">Neha Singh / 1111</span>, for a mismatch. Use{" "}
         <span className="mono">Ravi Kumar / 9999</span> on both sides: that account has two warnings from other sellers. Made-up names only,
         never a real person's details.
       </p>

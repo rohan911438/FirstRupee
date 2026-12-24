@@ -11,6 +11,10 @@ export function Access() {
     <section className="wrap section" aria-labelledby="access-title">
       <h2 id="access-title">Who can decrypt what.</h2>
       <p className="lede">Fingerprints and warnings are computed on by the contracts and granted to no wallet.</p>
+      <p className="lede">
+        A payer fingerprint is one number made from what a bank shows: the first 8 letters of the payer's name and the last four digits of
+        the account. The same account gives the same number, so it can be compared without putting the name on chain.
+      </p>
       <table className="access" role="table">
         <caption className="sr-only">Decryption rights for each encrypted value</caption>
         <thead role="rowgroup">

@@ -65,7 +65,7 @@ export function Vault({ run, health, title = "What the chain saw", empty = "No t
                           {short(step.ciphertext)}
                         </span>
                       ) : ["open", "accept", "fund"].includes(step.id) ? (
-                        <span className="seal-mark">sealed</span>
+                        <span className="seal-mark">{run?.live ? "sealed" : "would be encrypted"}</span>
                       ) : (
                         "none"
                       )}
@@ -97,6 +97,7 @@ export function Vault({ run, health, title = "What the chain saw", empty = "No t
           </span>
         </p>
       )}
+      <p className="vault-note">The public event says Funded even when 0 was locked; the buyer decrypts to find out.</p>
       <p className="vault-note">
         Warnings are public too, as <span className="mono">Reported(orderId, seller)</span> events. Who is being warned about is not.
       </p>

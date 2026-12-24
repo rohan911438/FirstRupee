@@ -20,14 +20,19 @@ export const sleep = (ms: number, signal: AbortSignal) =>
     });
   });
 
-const STEPS: [string, Step["actor"], string][] = [
-  ["open", "seller", "Open order with a hidden amount"],
-  ["accept", "buyer", "Commit the paying account, encrypted"],
-  ["fund", "seller", "Enter what the bank shows, encrypted"],
-  ["confirm", "contract", "Buyer decrypts what was locked"],
-  ["paid", "buyer", "Mark the order paid"],
-  ["release", "seller", "Release to the buyer"],
-];
+// Preview labels: nothing is encrypted here, so they say what would be.
+export const SIMULATED_STEPS = {
+  open: ["open", "seller", "Open order (amount would be encrypted)"],
+  accept: ["accept", "buyer", "Commit the paying account (would be encrypted)"],
+  fund: ["fund", "seller", "Enter what the bank shows (would be encrypted)"],
+  confirm: ["confirm", "contract", "Buyer would decrypt what was locked"],
+  paid: ["paid", "buyer", "Mark the order paid"],
+  release: ["release", "seller", "Release to the buyer"],
+  report: ["report", "seller", "Warn other sellers about this payer"],
+} satisfies Record<string, [string, Step["actor"], string]>;
+
+const { open, accept, fund, confirm, paid, release } = SIMULATED_STEPS;
+const STEPS: [string, Step["actor"], string][] = [open, accept, fund, confirm, paid, release] as [string, Step["actor"], string][];
 
 async function simulate(scenario: Scenario, signal: AbortSignal, update: (patch: Partial<Run>) => void) {
   const steps: Step[] = STEPS.slice(0, scenario === "clean" ? 6 : 4).map(([id, actor, label]) => ({ id, actor, label, state: "pending" }));
@@ -74,7 +79,7 @@ async function follow(scenario: Scenario, signal: AbortSignal, update: (patch: P
 }
 
 export function useDemo() {
-  const [mode, setMode] = useState<Mode>(API ? { kind: "checking" } : { kind: "preview", reason: "No demo server is configured." });
+  const [mode, setMode] = useState<Mode>(API ? { kind: "checking" } : { kind: "preview", reason: "Live testnet mode is not switched on yet." });
   const [runs, setRuns] = useState<Partial<Record<Scenario, Run>>>({});
   const [current, setCurrent] = useState<Scenario>();
   const [busy, setBusy] = useState(false);

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, createOrder, orderAction, type OrderAction, type Payer } from "./api";
 import { AMOUNT, type Step } from "./data";
-import { pollRun, sleep } from "./useDemo";
+import { pollRun, SIMULATED_STEPS, sleep } from "./useDemo";
 
 /** Where the order stands. "commit" exists only on screen: nothing has been sent yet. */
 export type Phase = "start" | "commit" | "accepted" | "funded" | "paid" | "released";
@@ -26,19 +26,14 @@ export interface Order {
 
 const EMPTY: Order = { phase: "start", reported: false, steps: [], dead: false };
 
-const SIMULATED: Record<Kind, [string, Step["actor"], string][]> = {
-  create: [
-    ["open", "seller", "Open order with a hidden amount"],
-    ["accept", "buyer", "Commit the paying account, encrypted"],
-  ],
-  fund: [
-    ["fund", "seller", "Enter what the bank shows, encrypted"],
-    ["confirm", "contract", "Buyer decrypts what was locked"],
-  ],
-  paid: [["paid", "buyer", "Mark the order paid"]],
-  release: [["release", "seller", "Release to the buyer"]],
-  report: [["report", "seller", "Warn other sellers about this payer"]],
-};
+const S = SIMULATED_STEPS;
+const SIMULATED = {
+  create: [S.open, S.accept],
+  fund: [S.fund, S.confirm],
+  paid: [S.paid],
+  release: [S.release],
+  report: [S.report],
+} as Record<Kind, [string, Step["actor"], string][]>;
 
 // Same name rule as the fingerprint: first 8 letters, uppercase.
 const normalise = (name: string) => name.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 8);

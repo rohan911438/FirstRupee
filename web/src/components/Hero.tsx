@@ -8,8 +8,8 @@ export function Hero() {
         <p className="wordmark">FirstRupee</p>
         <h1>The seller finds out who paid only after the money arrives.</h1>
         <p className="lede">
-          Here, {AMOUNT} test USDC locks only if the payer on the bank alert for a first ₹1 matches the buyer's commitment and has not been
-          warned about.
+          Before the big payment, a ₹1 test payment is checked on chain: {AMOUNT} test USDC locks only if the payer the bank shows matches the
+          buyer's commitment and has not been warned about by two other sellers. Payer details and the warning list go on chain only encrypted.
         </p>
         <div className="actions">
           <a className="btn btn-primary" href="#demo">

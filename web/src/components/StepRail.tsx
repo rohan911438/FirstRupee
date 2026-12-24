@@ -38,7 +38,13 @@ export function StepRail({ run }: { run: Run | undefined }) {
       {RAIL.map(({ name, ids }) => {
         const state = railState(run, ids);
         const Icon = ICONS[state];
-        const label = run?.steps.find((step) => ids.includes(step.id) && step.state !== "done")?.label ?? run?.steps.find((step) => ids.includes(step.id))?.label;
+        // The step being worked on (or that failed); otherwise the latest one finished.
+        const matching = run?.steps.filter((step) => ids.includes(step.id)) ?? [];
+        const shown =
+          matching.find((step) => step.state === "active" || step.state === "failed") ??
+          [...matching].reverse().find((step) => step.state === "done") ??
+          matching[0];
+        const label = shown?.label;
         return (
           <li key={name} data-state={state} aria-current={state === "active" ? "step" : undefined}>
             <span className="rail-icon">
