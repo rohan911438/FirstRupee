@@ -37,7 +37,7 @@ Checked against the code on 24 December 2026. **Done** means it was run; **Writt
 | --- | --- |
 | Probe, frame, strand: test or written limit per threat | Done |
 | Tell blocked from clean on chain | Events tested; **gas unmeasured on testnet** |
-| Gas, HCU and latency in the README | **Missing** |
+| Gas, HCU and latency in the README | Mock gas and HCU added; testnet numbers and latency unmeasured |
 | CI green | Written, never run (needs a push) |
 | Contracts frozen and verified | Not done |
 
@@ -46,7 +46,7 @@ Checked against the code on 24 December 2026. **Done** means it was run; **Writt
 | Item | State |
 | --- | --- |
 | Video script and X thread | Drafted in `docs/SUBMISSION.md` |
-| Criteria and evidence table in the README | **Missing** |
+| Criteria and evidence table in the README | Added, with what is still missing |
 | Backup video, live website | Needs testnet and hosting |
 
 ## Needs the owner
