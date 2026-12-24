@@ -22,6 +22,11 @@
   },
   {
     "inputs": [],
+    "name": "NoChecksLeft",
+    "type": "error"
+  },
+  {
+    "inputs": [],
     "name": "NotAllowed",
     "type": "error"
   },
@@ -98,6 +103,19 @@
     ],
     "name": "StateChanged",
     "type": "event"
+  },
+  {
+    "inputs": [],
+    "name": "MAX_CHECKS",
+    "outputs": [
+      {
+        "internalType": "uint8",
+        "name": "",
+        "type": "uint8"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
   },
   {
     "inputs": [],
@@ -310,6 +328,16 @@
             "internalType": "euint128",
             "name": "reportable",
             "type": "bytes32"
+          },
+          {
+            "internalType": "euint64",
+            "name": "held",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "uint8",
+            "name": "checks",
+            "type": "uint8"
           }
         ],
         "internalType": "struct FirstRupeeEscrow.Order",
@@ -394,9 +422,32 @@
         "internalType": "uint256",
         "name": "id",
         "type": "uint256"
+      },
+      {
+        "internalType": "externalEuint128",
+        "name": "encryptedPayer",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "bytes",
+        "name": "proof",
+        "type": "bytes"
       }
     ],
     "name": "release",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "id",
+        "type": "uint256"
+      }
+    ],
+    "name": "releaseAnyway",
     "outputs": [],
     "stateMutability": "nonpayable",
     "type": "function"

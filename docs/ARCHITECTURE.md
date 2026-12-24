@@ -20,7 +20,11 @@ A small server hands visitors test gas and tokens and runs a bot wallet for peop
 
 ## Order states
 
-`Opened -> Accepted -> Funded -> Paid -> Released`, with `Cancelled`, `Disputed` and `Refunded` as exits. The buyer can concede a refund and the seller can release, including during a dispute.
+`Opened -> Accepted -> Funded -> Paid -> Checked`, with `Cancelled`, `Disputed`, `Released` and `Refunded` as exits.
+
+To release, the seller submits who sent the full payment, encrypted. If it equals the buyer's committed payer, the tokens go to the buyer; otherwise the contract holds them. The state is `Checked` either way, and only the seller and buyer can decrypt `held`. The seller gets one retry for a typing mistake. Held tokens move when the buyer concedes, the seller releases anyway, or the arbiter decides. The contract compares what the seller types; it does not read a bank.
+
+This version is on the `contracts-v2` branch and is not the one the website uses yet.
 
 ## Who can decrypt
 

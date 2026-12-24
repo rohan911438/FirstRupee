@@ -95,7 +95,7 @@ The contract tests also run the server's order flow, so install `server/` first.
 4. `node --env-file=../contracts/.env src/service.mjs`, and build the web app with `VITE_API_URL=http://localhost:8787`.
 5. The web app reads addresses from `web/src/chain/contracts.ts`; update them after deploying.
 
-Hosting: `web/` on Vercel; `server/` on Render from `render.yaml`, with `FAUCET_KEY`, `SELLER_C_KEY`, `BUYER_KEY` and `WEB_ORIGIN` set in its dashboard.
+Hosting: `web/` on Vercel; `server/` on Render from `render.yaml`, with `FAUCET_KEY`, `BOT_SELLER_KEY`, `BUYER_KEY` and `WEB_ORIGIN` set in its dashboard.
 
 ## Compute
 

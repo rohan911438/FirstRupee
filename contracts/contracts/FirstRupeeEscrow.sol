@@ -18,7 +18,8 @@ contract FirstRupeeEscrow is ZamaBscConfig {
         Disputed,
         Released,
         Refunded,
-        Cancelled
+        Cancelled,
+        Checked
     }
 
     struct Order {
@@ -32,11 +33,15 @@ contract FirstRupeeEscrow is ZamaBscConfig {
         euint64 locked;
         euint128 buyerKey;
         euint128 reportable;
+        euint64 held;
+        uint8 checks;
     }
 
     uint256 public constant PAY_WINDOW = 1 hours;
     /// @dev A warning needs a real amount at stake (10 tokens, 6 decimals).
     uint64 public constant MIN_REPORTABLE = 10_000_000;
+    /// @dev One retry for a typing mistake.
+    uint8 public constant MAX_CHECKS = 2;
 
     IConfidentialToken public immutable token;
     WarningGuard public immutable guard;
@@ -51,6 +56,7 @@ contract FirstRupeeEscrow is ZamaBscConfig {
     error WrongState();
     error TooEarly();
     error TooLate();
+    error NoChecksLeft();
 
     constructor(IConfidentialToken token_, WarningGuard guard_, address arbiter_) {
         if (arbiter_ == address(0)) revert NotAllowed();
@@ -109,6 +115,7 @@ contract FirstRupeeEscrow is ZamaBscConfig {
         FHE.allowTransient(allowed, address(token));
         euint64 locked = token.confidentialTransferFrom(order.seller, address(this), allowed);
         order.locked = locked;
+        order.held = locked;
         FHE.allowThis(locked);
         FHE.allow(locked, order.seller);
         FHE.allow(locked, order.buyer);
@@ -128,13 +135,37 @@ contract FirstRupeeEscrow is ZamaBscConfig {
         _move(id, State.Paid);
     }
 
-    function release(uint256 id) external {
+    /// @notice Seller enters who the bank showed for the full payment. The same payer as the Rs 1 releases the tokens;
+    /// anyone else leaves them held here. The chain shows `Checked` either way, and `held` tells the two parties which.
+    /// @dev Never refunds on a mismatch: a seller could then keep the rupees, type a wrong payer and take the tokens back.
+    function release(uint256 id, externalEuint128 encryptedPayer, bytes calldata proof) external {
         Order storage order = _orders[id];
         if (msg.sender != order.seller) revert NotAllowed();
         State state = order.state;
-        if (state != State.Funded && state != State.Paid && state != State.Disputed) revert WrongState();
+        if (state != State.Funded && state != State.Paid && state != State.Checked) revert WrongState();
+        if (order.checks == MAX_CHECKS) revert NoChecksLeft();
+        order.checks++;
         // Releasing confirms the rupees arrived, so the seller can still report a buyer who never marked paid.
         order.paid = true;
+        _move(id, State.Checked);
+
+        ebool same = FHE.eq(order.buyerKey, FHE.fromExternal(encryptedPayer, proof));
+        euint64 payout = FHE.select(same, order.held, FHE.asEuint64(0));
+        euint64 held = FHE.sub(order.held, payout);
+        order.held = held;
+        FHE.allowThis(held);
+        FHE.allow(held, order.seller);
+        FHE.allow(held, order.buyer);
+
+        FHE.allowTransient(payout, address(token));
+        token.confidentialTransfer(order.buyer, payout);
+    }
+
+    /// @notice Seller pays out held tokens despite the check, for example after agreeing to a different account.
+    function releaseAnyway(uint256 id) external {
+        Order storage order = _orders[id];
+        if (msg.sender != order.seller) revert NotAllowed();
+        if (order.state != State.Checked && order.state != State.Disputed) revert WrongState();
         _settle(id, order.buyer, State.Released);
     }
 
@@ -143,7 +174,7 @@ contract FirstRupeeEscrow is ZamaBscConfig {
         Order storage order = _orders[id];
         if (msg.sender != order.buyer) revert NotAllowed();
         State state = order.state;
-        if (state != State.Funded && state != State.Paid && state != State.Disputed) revert WrongState();
+        if (state != State.Funded && state != State.Paid && state != State.Disputed && state != State.Checked) revert WrongState();
         _settle(id, order.seller, State.Refunded);
     }
 
@@ -165,7 +196,7 @@ contract FirstRupeeEscrow is ZamaBscConfig {
     function dispute(uint256 id) external {
         Order storage order = _orders[id];
         if (msg.sender != order.seller && msg.sender != order.buyer) revert NotAllowed();
-        if (order.state != State.Paid) revert WrongState();
+        if (order.state != State.Paid && order.state != State.Checked) revert WrongState();
         _move(id, State.Disputed);
     }
 
@@ -189,10 +220,10 @@ contract FirstRupeeEscrow is ZamaBscConfig {
     }
 
     function _settle(uint256 id, address to, State state) private {
-        euint64 locked = _orders[id].locked;
+        euint64 held = _orders[id].held;
         _move(id, state);
-        FHE.allowTransient(locked, address(token));
-        token.confidentialTransfer(to, locked);
+        FHE.allowTransient(held, address(token));
+        token.confidentialTransfer(to, held);
     }
 
     function _move(uint256 id, State state) private {

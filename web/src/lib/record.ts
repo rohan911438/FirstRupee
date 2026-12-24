@@ -16,6 +16,7 @@ export interface RecordInput {
   txs: Partial<Record<string, Hex>>;
   amount?: bigint;
   locked?: bigint;
+  held?: bigint;
   committed?: Payer;
   seen?: Payer;
   fullPayer?: Payer;
@@ -57,6 +58,7 @@ export async function buildRecord(input: RecordInput): Promise<string> {
   const decrypted: Row[] = [
     ["Order amount", input.amount === undefined ? "Not decrypted" : `${money(input.amount)} test cUSDC`],
     ["Locked amount", input.locked === undefined ? "Not decrypted" : `${money(input.locked)} test cUSDC`],
+    ...(input.held === undefined ? [] : [["Held after the full-payment check", `${money(input.held)} test cUSDC`] as Row]),
   ];
   const typed: Row[] =
     me === "seller"

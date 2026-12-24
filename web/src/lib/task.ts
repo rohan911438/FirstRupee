@@ -19,8 +19,13 @@ const REVERTS: Record<string, string> = {
   WrongState: "This order has already moved on. Reload to see where it is.",
   TooLate: "The one-hour payment window has closed.",
   TooEarly: "The payment window is still open.",
+  NoChecksLeft: "This order has used both payer checks. Release anyway, or raise a dispute.",
   EntryLimit: "This wallet already has ten live warnings.",
+  DailyLimit: "This wallet has used its 10 payer checks for today. Try again after midnight UTC.",
 };
+
+/** Selector of WarningGuard's DailyLimit(). */
+const DAILY_LIMIT = "0x05d6f43b";
 
 export function explain(error: unknown): string {
   const code = (error as { code?: number })?.code;
@@ -33,6 +38,8 @@ export function explain(error: unknown): string {
     }
     if (error.walk((e) => e instanceof InsufficientFundsError)) return "This step needs a little tBNB for the network fee. Get some test gas, then retry.";
     const reverted = error.walk((e) => e instanceof ContractFunctionRevertedError) as ContractFunctionRevertedError | null;
+    // This error comes from the guard behind the escrow, so the escrow's ABI cannot name it.
+    if (reverted?.signature === DAILY_LIMIT) return REVERTS.DailyLimit;
     if (reverted) return REVERTS[reverted.data?.errorName ?? ""] ?? "The contract refused this step, so nothing was sent.";
     return `${error.shortMessage.replace(/\.$/, "")}. Retry when ready.`;
   }

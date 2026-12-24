@@ -4,7 +4,7 @@ import { nonceManager, privateKeyToAccount } from "viem/accounts";
 import { GAS_DRIP, createApp } from "./app.mjs";
 import { chain, deployment } from "./chain.mjs";
 
-const KEYS = { faucet: "FAUCET_KEY", seller: "SELLER_C_KEY", buyer: "BUYER_KEY" };
+const KEYS = { faucet: "FAUCET_KEY", seller: "BOT_SELLER_KEY", buyer: "BUYER_KEY" };
 const MIN_GAS = 1_200_000_000_000_000n; // 0.0012 tBNB
 const TOKENS = 5_000_000_000n; // 5,000.00, ten demo orders
 const SUPPLY = 1_000_000_000_000n;

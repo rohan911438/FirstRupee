@@ -9,6 +9,7 @@ import { Button, TxLink } from "./ui";
 export interface Clear {
   amount?: bigint;
   locked?: bigint;
+  held?: bigint;
 }
 
 const TABS = ["You see", "Chain sees"] as const;
@@ -82,6 +83,12 @@ export function Lens({ order, clear, party, notes, payer, events, eventsFailed, 
               </dd>
               <dt>Locked in escrow</dt>
               <dd className="big mono">{clear.locked !== undefined ? money(clear.locked) : <span className="muted">sealed</span>}</dd>
+              {clear.held !== undefined && (
+                <>
+                  <dt>Still held after the check</dt>
+                  <dd className="big mono">{money(clear.held)}</dd>
+                </>
+              )}
               {payer && (
                 <>
                   <dt>{payer.label}</dt>
@@ -120,6 +127,10 @@ export function Lens({ order, clear, party, notes, payer, events, eventsFailed, 
             <dt>Locked</dt>
             <dd>
               <Handle value={order.locked} />
+            </dd>
+            <dt>Still held</dt>
+            <dd>
+              <Handle value={order.held} />
             </dd>
           </dl>
           <h2>Events</h2>

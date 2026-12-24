@@ -13,8 +13,8 @@ const ACCESS = [
 
 const PROTECTS = [
   ["A stranger pays you", "The ₹1 shows who is paying before the real money moves. Wrong payer, nothing locks."],
-  ["The payer switches after the ₹1", "Before release, you enter who sent the full payment. If it differs, the app tells you not to release."],
-  ["A payer others have reported", "Reports from two other approved sellers stop the lock. Reports end after 90 days."],
+  ["The payer switches after the ₹1", "To release, the seller submits who sent the full payment, encrypted. If it isn't the ₹1 payer, the contract holds the tokens."],
+  ["A payer others have reported", "Reports from two other approved sellers stop the lock. Each is reviewed before it counts and ends after 90 days."],
   ["Your bank asks questions", "Download a trade record with the order's details and transactions."],
   ["People watching the chain", "Names and amounts are encrypted. No wallet, including ours, has permission to decrypt the payer."],
 ];

@@ -1,0 +1,7 @@
+{
+  "chainId": 97,
+  "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+  "underlying": "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
+  "guard": "0xf41452d4d305ff94ef071a0b7dc5de4909791a52",
+  "escrow": "0x42aae5f96bf7683ca13a3c050ff08fd4e81895b3"
+}

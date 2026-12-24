@@ -90,8 +90,14 @@ export function createFlow(env) {
     await env.send(seller, "report", [orderId]);
   }
 
+  /** Seller enters who sent the full payment. The contract releases to the same payer, and holds otherwise. */
+  async function check(orderId, payer) {
+    const key = await env.encrypt("BOT_SELLER", "euint128", payer);
+    return { txHash: (await env.send("BOT_SELLER", "release", [orderId, key.handle, key.proof])).hash, ciphertext: key.handle };
+  }
+
   async function runScenario(name, onStep) {
-    const { orderId, fundTx, locked, step } = await placeOrder("SELLER_C", SCENARIOS[name], AMOUNT, onStep);
+    const { orderId, fundTx, locked, step } = await placeOrder("BOT_SELLER", SCENARIOS[name], AMOUNT, onStep);
     try {
       const expected = name === "clean" ? AMOUNT : 0n;
       // A wrong amount means the demo state is broken. Never present it as a result.
@@ -99,7 +105,7 @@ export function createFlow(env) {
 
       if (name === "clean") {
         await step("paid", async () => ({ txHash: (await env.send("BUYER", "markPaid", [orderId])).hash }));
-        await step("release", async () => ({ txHash: (await env.send("SELLER_C", "release", [orderId])).hash }));
+        await step("release", () => check(orderId, SCENARIOS[name].seen));
       }
     } catch (error) {
       await giveBack(orderId);
@@ -114,8 +120,8 @@ export function createFlow(env) {
   async function begin(payer, onStep) {
     let orderId;
     await tracked(onStep, "open", async () => {
-      const sum = await env.encrypt("SELLER_C", "euint64", AMOUNT);
-      const sent = await env.send("SELLER_C", "openOrder", [env.buyer, sum.handle, sum.proof]);
+      const sum = await env.encrypt("BOT_SELLER", "euint64", AMOUNT);
+      const sent = await env.send("BOT_SELLER", "openOrder", [env.buyer, sum.handle, sum.proof]);
       orderId = sent.orderId;
       return { txHash: sent.hash, ciphertext: sum.handle };
     });
@@ -131,8 +137,8 @@ export function createFlow(env) {
   async function fund(orderId, payer, onStep) {
     let fundTx, locked;
     await tracked(onStep, "fund", async () => {
-      const key = await env.encrypt("SELLER_C", "euint128", payer);
-      fundTx = (await env.send("SELLER_C", "fund", [orderId, key.handle, key.proof])).hash;
+      const key = await env.encrypt("BOT_SELLER", "euint128", payer);
+      fundTx = (await env.send("BOT_SELLER", "fund", [orderId, key.handle, key.proof])).hash;
       return { txHash: fundTx, ciphertext: key.handle };
     });
     try {
@@ -159,8 +165,8 @@ export function createFlow(env) {
     begin,
     fund,
     paid: act("BUYER", "markPaid", "paid"),
-    release: act("SELLER_C", "release", "release"),
-    report: act("SELLER_C", "report", "report"),
+    release: (orderId, payer, onStep) => tracked(onStep, "release", () => check(orderId, payer)),
+    report: act("BOT_SELLER", "report", "report"),
     giveBack,
   };
 }

@@ -13,7 +13,7 @@ import { OUTCOMES, PAYERS, payerKey, samePayer, validPayer, type Payer } from ".
 import { money, same, short, ZERO_HANDLE } from "../lib/format";
 import { useServer } from "../lib/health";
 import { useNow, usePoll, useProof } from "../lib/hooks";
-import { readEvents, readOrder, State, STATE_NAMES, waitForState, type Order } from "../lib/order";
+import { MAX_CHECKS, readEvents, readOrder, State, STATE_NAMES, waitForState, type Order } from "../lib/order";
 import { Link } from "../lib/router";
 import { buildRecord, download } from "../lib/record";
 import { botAction, type BotAction } from "../lib/server";
@@ -29,7 +29,8 @@ const STEP_KEYS: Record<string, string> = {
   "StateChanged: Funded": "fund",
   "StateChanged: Paid": "markPaid",
   "StateChanged: Disputed": "dispute",
-  "StateChanged: Released": "release",
+  "StateChanged: Checked": "release",
+  "StateChanged: Released": "releaseAnyway",
   "StateChanged: Refunded": "refund",
   "StateChanged: Cancelled": "cancel",
   Reported: "report",
@@ -85,7 +86,7 @@ function Step({ n, title, status, tx, children }: StepProps) {
 }
 
 /** The key moment: the sealed handle gives way to the decrypted number and what to do about it. */
-function Reveal({ handle, locked, busy }: { handle: string; locked?: bigint; busy: boolean }) {
+function Reveal({ handle, locked, busy, past }: { handle: string; locked?: bigint; busy: boolean; past: boolean }) {
   const open = locked !== undefined;
   const full = open && locked > 0n;
   return (
@@ -108,7 +109,7 @@ function Reveal({ handle, locked, busy }: { handle: string; locked?: bigint; bus
                   <span key={i}>{digit}</span>
                 ))}
               </span>{" "}
-              locked. <strong className="reveal-verdict">{full ? "You can pay now." : "Do not pay."}</strong>
+              locked. {!past && <strong className="reveal-verdict">{full ? "You can pay now." : "Do not pay."}</strong>}
             </p>
           </>
         )}
@@ -137,7 +138,7 @@ function Room({ id, order, refresh, stale }: { id: bigint; order: Order; refresh
   const task = useTask();
   const unseal = useTask();
   const [saved, setSaved] = useState<Saved | undefined>(() => savedOrder(String(id)));
-  const [values, setValues] = useState<Clear & { account?: Address }>({});
+  const [values, setValues] = useState<Clear & { account?: Address; heldHandle?: string }>({});
 
   const { provider } = wallet;
   const account = wallet.wrongChain ? undefined : wallet.account;
@@ -145,7 +146,9 @@ function Room({ id, order, refresh, stale }: { id: bigint; order: Order; refresh
   const bot = server.health;
   const botSells = same(order.seller, bot?.botSeller) || saved?.solo === "buyer";
   const botBuys = same(order.buyer, bot?.botBuyer) || saved?.solo === "seller";
-  const clear: Clear = values.account && same(values.account, account) ? values : {};
+  // A second check replaces the held value, so an answer for the old one must not be shown.
+  const held = values.heldHandle === order.held ? values.held : undefined;
+  const clear: Clear = values.account && same(values.account, account) ? { ...values, held } : {};
   const { state } = order;
   const funded = order.locked !== ZERO_HANDLE;
   const outcome = saved?.outcome ? OUTCOMES[saved.outcome] : undefined;
@@ -213,9 +216,10 @@ function Room({ id, order, refresh, stale }: { id: bigint; order: Order; refresh
     const current = await readOrder(id);
     const items = [{ handle: current.amount, contract: ADDRESSES.escrow }];
     if (current.locked !== ZERO_HANDLE) items.push({ handle: current.locked, contract: ADDRESSES.escrow });
-    const [amount, locked] = await decrypt(provider, account, items);
-    setValues({ account, amount, locked });
-    return { amount, locked };
+    if (current.state === State.Checked) items.push({ handle: current.held, contract: ADDRESSES.escrow });
+    const [amount, locked, held] = await decrypt(provider, account, items);
+    setValues({ account, amount, locked, held, heldHandle: current.held });
+    return { amount, locked, held };
   }, [provider, account, id]);
 
   const reveal = () =>
@@ -226,11 +230,11 @@ function Room({ id, order, refresh, stale }: { id: bigint; order: Order; refresh
 
   // After a reload, an order that is already past the reveal shows its values without another prompt.
   useEffect(() => {
-    if (!provider || !account || me === "viewer" || state < State.Paid || state === State.Cancelled || values.locked !== undefined) return;
+    if (!provider || !account || me === "viewer" || state < State.Paid || state === State.Cancelled || (state === State.Checked ? held : values.locked) !== undefined) return;
     void hasPermit(provider, account).then((ok) => {
       if (ok) readValues().catch(() => {});
     });
-  }, [provider, account, me, state, values.locked, readValues]);
+  }, [provider, account, me, state, values.locked, held, readValues]);
 
   // --- Actions ---
 
@@ -247,7 +251,7 @@ function Room({ id, order, refresh, stale }: { id: bigint; order: Order; refresh
     await waitForState(id, states);
   };
 
-  const mine = (name: "markPaid" | "release" | "concede" | "cancel" | "expire" | "dispute" | "report", states: number[]) => () =>
+  const mine = (name: "markPaid" | "releaseAnyway" | "concede" | "cancel" | "expire" | "dispute" | "report", states: number[]) => () =>
     run(name, async (signer, report) => {
       const { hash } = await send(signer, { ...escrow, functionName: name, args: [id] }, report);
       remember({ txs: { [name]: hash } });
@@ -304,6 +308,19 @@ function Room({ id, order, refresh, stale }: { id: bigint; order: Order; refresh
       await settle(report, [State.Funded]);
     });
 
+  // The contract compares this payer with the one the buyer committed to, and holds the tokens if they differ.
+  const checkPayment = (fullPayer: Payer, utr: string) =>
+    run("release", async (signer, report) => {
+      const value = payerKey(fullPayer);
+      report("encrypting");
+      const input = await take(signer.account, "euint128", value);
+      report("syncing");
+      const { hash } = await send(signer, { ...escrow, functionName: "release", args: [id, input.handle, input.proof] }, report);
+      discard(signer.account, "euint128", value);
+      remember({ fullPayer, utr, txs: { release: hash } });
+      await settle(report, [State.Checked]);
+    });
+
   const [recording, setRecording] = useState(false);
   const saveRecord = async () => {
     if (!account || me === "viewer") return;
@@ -320,8 +337,8 @@ function Room({ id, order, refresh, stale }: { id: bigint; order: Order; refresh
   // --- Render ---
 
   const current =
-    state === State.Opened ? 2 : state === State.Accepted ? 3 : state === State.Funded ? (me !== "viewer" && clear.locked === undefined ? 4 : 5) : state === State.Paid || state === State.Disputed ? 6 : 0;
-  const ended = state >= State.Released;
+    state === State.Opened ? 2 : state === State.Accepted ? 3 : state === State.Funded ? (me !== "viewer" && clear.locked === undefined ? 4 : 5) : state === State.Paid || state === State.Disputed || (state === State.Checked && clear.held !== 0n) ? 6 : 0;
+  const ended = state === State.Checked ? clear.held === 0n : state >= State.Released;
   const stepStatus = (n: number, happened: boolean): StepProps["status"] => (n === current ? "current" : happened ? "done" : ended ? "skipped" : "todo");
 
   const overdue = state === State.Funded && Date.now() / 1000 > Number(order.deadline);
@@ -435,7 +452,7 @@ function Room({ id, order, refresh, stale }: { id: bigint; order: Order; refresh
 
   const unsealed = funded && me !== "viewer" && (
     <>
-      <Reveal handle={order.locked} locked={clear.locked} busy={unseal.busy} />
+      <Reveal handle={order.locked} locked={clear.locked} busy={unseal.busy} past={state !== State.Funded} />
       {clear.locked === undefined && (
         <>
           <p className="hint">The chain says only "Funded". Sign once to read how much actually locked.</p>
@@ -502,9 +519,14 @@ function Room({ id, order, refresh, stale }: { id: bigint; order: Order; refresh
   if (current === 6) {
     const extra = me !== "viewer" && (
       <>
-        {state === State.Paid && (
+        {(state === State.Paid || state === State.Checked) && (
           <Button variant="quiet" onClick={mine("dispute", [State.Disputed])} disabled={busy}>
             Raise a dispute
+          </Button>
+        )}
+        {me === "seller" && botBuys && state === State.Checked && clear.held !== undefined && (
+          <Button variant="quiet" onClick={botDo("concede", [State.Refunded])} disabled={busy || server.status !== "ready"}>
+            Let the bot buyer give up its claim
           </Button>
         )}
         {me === "buyer" && (
@@ -517,24 +539,27 @@ function Room({ id, order, refresh, stale }: { id: bigint; order: Order; refresh
     release = (
       <>
         {state === State.Disputed && <p>This order is disputed. The arbiter decides, unless the seller releases or the buyer gives up.</p>}
+        {state === State.Checked && me !== "viewer" && (
+          <CheckResult held={clear.held} me={me} busy={unseal.busy} onReveal={reveal} />
+        )}
+        {state === State.Checked && <Status task={unseal} />}
         {me === "seller" ? (
           <>
-            <FullPayment
-              first={saved?.seen}
-              start={{ payer: saved?.fullPayer, utr: saved?.utr }}
-              busy={busy}
-              onRelease={(fullPayer, utr) => {
-                remember({ fullPayer, utr });
-                mine("release", [State.Released])();
-              }}
-            />
+            {(state === State.Paid || (state === State.Checked && clear.held !== undefined && order.checks < MAX_CHECKS)) && (
+              <FullPayment first={saved?.seen} start={{ payer: saved?.fullPayer, utr: saved?.utr }} busy={busy} again={state === State.Checked} onCheck={checkPayment} />
+            )}
+            {(state === State.Disputed || (state === State.Checked && clear.held !== undefined)) && (
+              <Button variant="quiet" onClick={mine("releaseAnyway", [State.Released])} disabled={busy}>
+                Release to the buyer anyway
+              </Button>
+            )}
           </>
-        ) : me === "buyer" && botSells ? (
-          botButton("Let the bot seller release", botDo("release", [State.Released]))
+        ) : state === State.Checked && me === "buyer" ? null : me === "buyer" && botSells ? (
+          botButton("Let the bot seller check and release", botDo("release", [State.Checked], { user: bot?.botSeller ?? order.seller, payer: botSees }))
         ) : me === "buyer" ? (
           waiting("Marked paid. Waiting for the seller to check their bank and release.")
         ) : (
-          connectFirst("seller")
+          connectFirst(state === State.Checked ? "buyer or seller" : "seller")
         )}
         {extra}
       </>
@@ -550,7 +575,7 @@ function Room({ id, order, refresh, stale }: { id: bigint; order: Order; refresh
   const outcomeText =
     state === State.Cancelled
       ? "Cancelled before anything locked."
-      : state === State.Released
+      : state === State.Released || state === State.Checked
         ? "Released to the buyer."
         : clear.locked === 0n
           ? "Closed. Nothing had locked, so nothing moved."
@@ -610,7 +635,7 @@ function Room({ id, order, refresh, stale }: { id: bigint; order: Order; refresh
             >
               {pay}
             </Step>
-            <Step n={6} title="Seller releases" status={stepStatus(6, state === State.Released)} tx={txFor("release", "StateChanged: Released")}>
+            <Step n={6} title="Check the full payment, then release" status={stepStatus(6, state === State.Released || state === State.Checked)} tx={txFor("release", "StateChanged: Checked")}>
               {release}
             </Step>
           </ol>
@@ -645,17 +670,40 @@ function Room({ id, order, refresh, stale }: { id: bigint; order: Order; refresh
   );
 }
 
-/** The ₹1 proves nothing about the main payment, so the seller checks its payer too before releasing. */
+/** The chain only says "Checked". The two parties decrypt whether the tokens moved. */
+function CheckResult({ held, me, busy, onReveal }: { held?: bigint; me: "seller" | "buyer"; busy: boolean; onReveal: () => void }) {
+  if (held === undefined) {
+    return (
+      <>
+        <p>The contract compared the full payment's payer with the ₹1 payer. The chain says only "Checked". Sign to see the result.</p>
+        <Button variant="primary" onClick={onReveal} loading={busy}>
+          Reveal the result
+        </Button>
+      </>
+    );
+  }
+  if (held === 0n) return null;
+  return (
+    <p className="note" role="status">
+      <strong>{money(held)} held.</strong> The full payment did not come from the ₹1 payer, so the contract kept the tokens.{" "}
+      {me === "seller" ? "Return the rupees to the account they came from. The buyer can then give up their claim." : "Once your rupees are returned, give up your claim. If you disagree, raise a dispute."}
+    </p>
+  );
+}
+
+/** The ₹1 proves nothing about the main payment, so the contract checks its payer too before releasing. */
 function FullPayment({
   first,
   start,
   busy,
-  onRelease,
+  again,
+  onCheck,
 }: {
   first?: Payer;
   start: { payer?: Payer; utr?: string };
   busy: boolean;
-  onRelease: (payer: Payer, utr: string) => void;
+  again: boolean;
+  onCheck: (payer: Payer, utr: string) => void;
 }) {
   const [payer, setPayer] = useState<Payer>(start.payer ?? EMPTY);
   const [utr, setUtr] = useState(start.utr ?? "");
@@ -663,23 +711,27 @@ function FullPayment({
   const wrong = filled && !!first && !samePayer(payer, first);
   return (
     <>
-      <p>Wait for the full payment. Then open your bank or UPI app and enter who sent it. It must be the same payer as the ₹1.</p>
+      <p>
+        {again
+          ? "If you mistyped the payer, you can check once more."
+          : "Wait for the full payment. Then open your bank or UPI app and enter who sent it. The contract releases only if it is the ₹1 payer."}
+      </p>
       <PayerFields value={payer} onChange={setPayer} presets={PRESETS} disabled={busy} />
       <Field label="Bank reference (UTR), optional" value={utr} maxLength={30} autoComplete="off" disabled={busy} onChange={(e) => setUtr(e.target.value)} />
       <div role="status">
         {wrong && (
           <p className="note">
-            <strong>Different payer. Don't release.</strong> The ₹1 came from {first.name} {first.digits}. Raise a dispute, and return the rupees only to the
-            account they came from.
+            <strong>Different payer.</strong> The ₹1 came from {first.name} {first.digits}. The contract will hold the tokens. Return the rupees only to the account they
+            came from.
           </p>
         )}
         {filled && !first && (
-          <p className="note">This browser doesn't have the ₹1 payer. Compare it yourself in your bank app before you release.</p>
+          <p className="note">This browser doesn't have the ₹1 payer. The contract still compares it for you.</p>
         )}
         {filled && first && !wrong && <p className="hint">Same payer as the ₹1.</p>}
       </div>
-      <Button variant="primary" onClick={() => onRelease(payer, utr.trim())} loading={busy} disabled={!filled || wrong}>
-        Release the tokens
+      <Button variant="primary" onClick={() => onCheck(payer, utr.trim())} loading={busy} disabled={!filled}>
+        {wrong ? "Check, and hold the tokens" : "Check payer and release"}
       </Button>
     </>
   );
@@ -692,6 +744,7 @@ function Warn({ onConfirm, busy, counts }: { onConfirm: () => void; busy: boolea
       <h2>Warn other sellers</h2>
       <p className="hint">
         Stores this payer's encrypted fingerprint. Once per order. The event is public; the payer is not.
+        {counts && " It counts once our reviewer confirms it."}
         {!counts && " Your wallet is not an admitted reporter, so on this demo your warning is stored but does not count toward blocking."}
       </p>
       {asking ? (
