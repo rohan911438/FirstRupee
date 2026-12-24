@@ -84,7 +84,8 @@ let low = [];
 async function checkGas() {
   if (missing.length) return;
   const balances = await Promise.all(Object.keys(KEYS).map((name) => publicClient.getBalance({ address: address(name) })));
-  low = Object.keys(KEYS).filter((name, i) => balances[i] < MIN_GAS);
+  // An empty faucet only stops funding; the bot keeps working.
+  low = Object.keys(KEYS).filter((name, i) => name !== "faucet" && balances[i] < MIN_GAS);
 }
 const refresh = () => checkGas().catch((error) => console.error("gas check failed:", error.shortMessage ?? error.message));
 await refresh();
