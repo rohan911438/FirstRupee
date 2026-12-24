@@ -1,7 +1,6 @@
 import { Wallet } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { addressUrl } from "../chain/client";
-import { ADDRESSES } from "../chain/contracts";
 import { short } from "../lib/format";
 import { Link } from "../lib/router";
 import { useWallet } from "../lib/wallet";
@@ -81,16 +80,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <footer className="foot">
         <div className="wordmark" aria-hidden />
         <div className="wrap foot-row">
-          <p>Test tokens, made-up names, not affiliated with Binance.</p>
-          <p className="foot-links">
-            <Link to="/how">Who can read what</Link>
-            <a href={addressUrl(ADDRESSES.escrow)} target="_blank" rel="noreferrer">
-              Escrow contract
-            </a>
-            <a href={addressUrl(ADDRESSES.guard)} target="_blank" rel="noreferrer">
-              Warning guard
-            </a>
-          </p>
+          <p>Made for the BNB Privacy Hackathon</p>
         </div>
       </footer>
     </>

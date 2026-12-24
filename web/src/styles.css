@@ -141,11 +141,6 @@ main:focus {
   stroke: var(--saffron);
 }
 .brand,
-.foot a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--target);
-}
 .net {
   order: 4;
   font-size: var(--t-14);
@@ -194,13 +189,8 @@ main {
   color: var(--muted);
   padding-block: var(--s-16);
 }
-.foot-row,
-.foot-links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s-4) var(--s-16);
-  justify-content: space-between;
+.foot-row {
+  text-align: center;
 }
 
 /* Controls */
@@ -1295,8 +1285,7 @@ td {
 .foot {
   background: var(--ledger);
 }
-.foot-row p,
-.foot a {
+.foot-row p {
   color: var(--ledger-text);
 }
 
