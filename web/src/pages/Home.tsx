@@ -371,7 +371,7 @@ export function Home() {
           <div className="tile tile-hidden">
             <EyeOff size={36} aria-hidden />
             <dt>Payer details on-chain</dt>
-            <dd>No one can read them</dd>
+            <dd>No wallet can decrypt them</dd>
           </div>
           <div className="tile tile-shared">
             <Users size={36} aria-hidden />
@@ -393,7 +393,7 @@ export function Home() {
         <h2 id="try-title" className="section-title">
           Run a ₹1 check. <span className="soft">Your side or theirs.</span>
         </h2>
-        <p className="lead">Test tokens and made-up names. No real rupees move.</p>
+        <p className="lead">Test tokens and made-up names. The bank step is simulated, and no real rupees move.</p>
         {app}
       </section>
     </>
