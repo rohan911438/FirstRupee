@@ -23,7 +23,7 @@ const DEPLOYED = {
   guard: "0x58324eeb4e06bd88e19713c86d3f8a5d6471f5c6",
 };
 
-const REPO = "https://github.com/rohan911438/Binance-Hack";
+const REPO = "https://github.com/rohan911438/FirstRupee";
 
 export function Limits({ health }: { health: Health | undefined }) {
   const shown = health ?? DEPLOYED;
