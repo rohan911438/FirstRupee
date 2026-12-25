@@ -28,7 +28,7 @@ Clean and blocked orders differ by at most 24 gas, in either direction. Order #3
 
 ## Gas per step
 
-One clean order, current contracts.
+Clean orders on the current contracts.
 
 | Step | Gas | Transaction |
 | --- | --- | --- |
@@ -39,7 +39,7 @@ One clean order, current contracts.
 | `release` | 762,482 | [0x073754bb](https://testnet.bscscan.com/tx/0x073754bb69f892e8f245976a8fe0b8fdc8fc3a53286e72bfac561e5de637492c) |
 | **Total** | **2,535,149** | About 0.00025 tBNB at 0.1 gwei |
 
-The steps come from two clean orders with identical code paths. Worst-case FHE compute is in [Architecture](ARCHITECTURE.md#compute-budget).
+`fund` is from order #8. The other steps are from order #3, whose own `fund` used 1,085,657 gas as a first order. Worst-case FHE compute is in [Architecture](ARCHITECTURE.md#compute-budget).
 
 ## Timings
 

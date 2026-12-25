@@ -239,7 +239,7 @@ Run on 25 December 2026 by the project's own scripts with its own test wallets.
 
 ### Gas per step
 
-From one clean order on testnet.
+From clean orders on testnet: `fund` from a repeat order, the other steps from the demo bot's first order.
 
 | Step | Sent by | Gas |
 | --- | --- | --- |
