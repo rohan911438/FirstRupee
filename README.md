@@ -95,29 +95,23 @@ Contract operations used: `FHE.eq`, `FHE.isIn`, `FHE.add`, `FHE.ge`, `FHE.select
 ### System
 
 ```mermaid
-flowchart LR
-    subgraph Browsers
-        B["Buyer: wallet and Zama SDK"]
-        S["Seller: wallet and Zama SDK"]
-    end
+flowchart TB
+    U["Buyer and seller browsers<br/>wallet and Zama SDK"]
+    BOT["Demo server<br/>test funds and bot wallet"]
     subgraph BSC["BNB Smart Chain testnet"]
         E["FirstRupeeEscrow"]
         G["WarningGuard"]
-        T["Confidential USDC, ERC-7984"]
+        T["Confidential USDC"]
     end
-    Z["Zama Protocol: coprocessor, KMS and relayer"]
-    BOT["Demo server: test funds and bot wallet"]
+    Z["Zama Protocol<br/>FHE compute and decryption"]
 
-    B -->|encrypted inputs and transactions| E
-    S -->|encrypted inputs and transactions| E
-    E -->|screen and record| G
-    E -->|confidential transfers| T
-    E -.->|FHE operations| Z
-    G -.->|FHE operations| Z
-    B <-.->|encrypt and user decrypt| Z
-    S <-.->|encrypt and user decrypt| Z
-    B -->|solo demo requests| BOT
+    U -->|encrypted inputs| E
+    U -->|solo demo| BOT
     BOT -->|bot transactions| E
+    E -->|screen, record| G
+    E -->|transfers| T
+    BSC -.->|FHE operations| Z
+    U <-.->|encrypt, decrypt| Z
 ```
 
 The server never receives a payer name or an unencrypted amount. For the solo demo, the visitor's browser creates even the bot's encrypted inputs.
