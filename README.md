@@ -110,7 +110,8 @@ flowchart TB
     BOT -->|bot transactions| E
     E -->|screen, record| G
     E -->|transfers| T
-    BSC -.->|FHE operations| Z
+    E -.->|FHE operations| Z
+    G -.->|FHE operations| Z
     U <-.->|encrypt, decrypt| Z
 ```
 
