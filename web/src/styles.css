@@ -644,9 +644,6 @@ h2,
   border-radius: var(--radius-card);
   background: var(--indigo);
 }
-.pitch .hint {
-  max-width: var(--measure);
-}
 .compare-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
