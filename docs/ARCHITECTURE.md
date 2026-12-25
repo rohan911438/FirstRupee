@@ -1,6 +1,6 @@
 # Architecture
 
-Status: deployed on BSC testnet (escrow `0x42aae5f96bf7683ca13a3c050ff08fd4e81895b3`, guard `0xf41452d4d305ff94ef071a0b7dc5de4909791a52`). Clean, warned and mismatched orders have run on testnet, including `FHE.isIn` (see `docs/TESTNET.md`).
+Status: deployed on BSC testnet (escrow `0x761905d41f63c1c98fa53be5d65fd40b9370a2d6`, guard `0x08134c9aa938134fffa18c25cc3d343500582d76`). Clean, warned and mismatched orders have run on testnet, including `FHE.isIn` (see `docs/TESTNET.md`).
 
 ## Measured so far
 

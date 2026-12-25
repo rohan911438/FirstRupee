@@ -42,17 +42,17 @@ Encryption takes 30 to 50 seconds the first time and about 15 to 17 after that, 
 
 ## Proven on BSC testnet
 
-Run through the web app, with wallets injected by an automated browser test (not a manual MetaMask session), on 24 December 2026.
+Run on the current contracts on 25 December 2026, by the project's own scripts with its own test wallets.
 
 | Order | Buyer decrypted | Funding transaction | Gas | Logs |
 | --- | --- | --- | --- | --- |
-| Clean payer, against the bot seller | 500.00 | [0x356ddbd6](https://testnet.bscscan.com/tx/0x356ddbd6370020b6598e711463402219fbd2d268ef87b92d3e59dbe140da56ad) | 1,038,390 | 37 |
-| Payer warned by two other sellers | 0.00 | [0x1bcda279](https://testnet.bscscan.com/tx/0x1bcda2799c2e55e7a1179a28136da19bab4cffd11012b5ce6495364f7c4d3371) | 1,038,390 | 37 |
-| Two wallets, no server | 500.00 | [0x5e8a4c8f](https://testnet.bscscan.com/tx/0x5e8a4c8fcd8b781dbda0eb106bd21f77b52f612fea8fe2a09b4cdc66708cb3e1) | 1,041,300 | 37 |
+| Clean payer | 500.00 | [0x685ccc00](https://testnet.bscscan.com/tx/0x685ccc00347f1b8c9759d0f1238ce88fd37b6279b7ba86685a6cfd5fbb45f5cd) | 1,068,593 | 37 |
+| Payer warned by two other sellers | 0.00 | [0x3ef548d1](https://testnet.bscscan.com/tx/0x3ef548d13c7ff41b501c61e9b3734d52235f2dc1beceb706d6c256861dde16b0) | 1,068,581 | 37 |
+| Payer different from the one declared | 0.00 | [0x86638cad](https://testnet.bscscan.com/tx/0x86638cad876fa5760905b29174c31eae851b5f321cd7dd8730929b0c2370a534) | 1,068,605 | 37 |
 
-The clean and warned orders used the same gas and log count at funding. This is one measurement of each, and later steps are public and differ. All steps are in [Testnet evidence](docs/TESTNET.md).
+At funding, clean and blocked orders emit the same number of logs and differ by at most 24 gas, in either direction, over these repeat runs. A first order costs more gas once. This is a few measurements, not a proof against every kind of analysis, and later steps are public and differ. All steps are in [Testnet evidence](docs/TESTNET.md).
 
-Contracts: [escrow](https://testnet.bscscan.com/address/0x42aae5f96bf7683ca13a3c050ff08fd4e81895b3), [warning guard](https://testnet.bscscan.com/address/0xf41452d4d305ff94ef071a0b7dc5de4909791a52). Source verified on Sourcify, exact match: [escrow](https://sourcify.dev/server/repo-ui/97/0x42aae5f96bf7683ca13a3c050ff08fd4e81895b3), [guard](https://sourcify.dev/server/repo-ui/97/0xf41452d4d305ff94ef071a0b7dc5de4909791a52).
+Contracts: [escrow](https://testnet.bscscan.com/address/0x761905d41f63c1c98fa53be5d65fd40b9370a2d6), [warning guard](https://testnet.bscscan.com/address/0x08134c9aa938134fffa18c25cc3d343500582d76). Source verified on Sourcify, exact match: [escrow](https://sourcify.dev/server/repo-ui/97/0x761905d41f63c1c98fa53be5d65fd40b9370a2d6), [guard](https://sourcify.dev/server/repo-ui/97/0x08134c9aa938134fffa18c25cc3d343500582d76).
 
 The two warnings on the demo payer come from two seller wallets run by this project. On this testnet deployment any wallet may join and sell, so judges can try it; only admitted sellers' warnings count.
 

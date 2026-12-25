@@ -1,6 +1,25 @@
 # Testnet evidence
 
-BSC testnet (chain 97), 24 December 2026. Contracts: [escrow](https://testnet.bscscan.com/address/0x42aae5f96bf7683ca13a3c050ff08fd4e81895b3), [warning guard](https://testnet.bscscan.com/address/0xf41452d4d305ff94ef071a0b7dc5de4909791a52). Token: Zama cUSDCMock.
+BSC testnet (chain 97). Current contracts: [escrow](https://testnet.bscscan.com/address/0x761905d41f63c1c98fa53be5d65fd40b9370a2d6), [warning guard](https://testnet.bscscan.com/address/0x08134c9aa938134fffa18c25cc3d343500582d76). Token: Zama cUSDCMock.
+
+## Current contracts, 25 December 2026
+
+Run by the project's own scripts with its own test wallets.
+
+| Order | How it ran | Buyer decrypted | Funding transaction | Gas | Logs |
+| --- | --- | --- | --- | --- | --- |
+| #5 different payer | script | 0.00 | [0x86638cad](https://testnet.bscscan.com/tx/0x86638cad876fa5760905b29174c31eae851b5f321cd7dd8730929b0c2370a534) | 1,068,605 | 37 |
+| #6 clean | through the hosted server, then seller release check | 500.00 | [0xee25038a](https://testnet.bscscan.com/tx/0xee25038a673ff412994cda58b00c168fc3cb60e7247aabf2bbc4b2611f8837e4) | 1,068,593 | 37 |
+| #7 warned | script | 0.00 | [0x3ef548d1](https://testnet.bscscan.com/tx/0x3ef548d13c7ff41b501c61e9b3734d52235f2dc1beceb706d6c256861dde16b0) | 1,068,581 | 37 |
+| #8 clean | script | 500.00 | [0x685ccc00](https://testnet.bscscan.com/tx/0x685ccc00347f1b8c9759d0f1238ce88fd37b6279b7ba86685a6cfd5fbb45f5cd) | 1,068,593 | 37 |
+| #9 warned | script | 0.00 | [0x81bb7267](https://testnet.bscscan.com/tx/0x81bb7267776faddc8a26e53a6fbc02dd78e7a4df78a6816f15def0b8dfa731fd) | 1,068,605 | 37 |
+| #10 clean | script | 500.00 | [0xcb9ea7d1](https://testnet.bscscan.com/tx/0xcb9ea7d1445f1065b3199fe34275d40d5ed4872771c640d46c26995af014cf37) | 1,068,581 | 37 |
+
+Clean and blocked orders differ by at most 24 gas, in either direction. Order #3, the first clean order by the demo bot, used 1,085,657 gas, a one-time cost of a first order.
+
+## Previous contracts, 24 December 2026
+
+The sections from here to the Zama note ran on the previous pair: [escrow](https://testnet.bscscan.com/address/0x42aae5f96bf7683ca13a3c050ff08fd4e81895b3), [warning guard](https://testnet.bscscan.com/address/0xf41452d4d305ff94ef071a0b7dc5de4909791a52).
 
 ## Orders run through the web app
 
@@ -35,11 +54,10 @@ Earlier versions ran the trade from a server. A release audit of those found two
 
 ## Zama testnet delay seen on 24 December 2026
 
-Orders funded up to 08:41 UTC decrypt in about 5 seconds. Values computed on chain from 11:57 UTC on did not become decryptable while we were testing (last check about 13:00 UTC): the relayer answers `readiness_check_timed_out: Ciphertext not ready for decryption`. Fresh encrypted inputs still decrypt. A plain `wrap` of Zama's cUSDCMock to a new address, [0x9b74d5c7](https://testnet.bscscan.com/tx/0x9b74d5c7b8df66ed1f62a8cdbaab4d52dde33ff88effa9b646ca729289e0c233), is stuck in the same way and uses none of our contracts. Affected orders stay safe on chain and can be revealed once the network catches up.
+Orders funded up to 08:41 UTC decrypt in about 5 seconds. Values computed on chain from 11:57 UTC on did not become decryptable while we were testing (last check about 13:00 UTC): the relayer answers `readiness_check_timed_out: Ciphertext not ready for decryption`. Fresh encrypted inputs still decrypt. A plain `wrap` of Zama's cUSDCMock to a new address, [0x9b74d5c7](https://testnet.bscscan.com/tx/0x9b74d5c7b8df66ed1f62a8cdbaab4d52dde33ff88effa9b646ca729289e0c233), is stuck in the same way and uses none of our contracts. Affected orders stay safe on chain and can be revealed once the network catches up. On 25 December a fresh wrap decrypted in 13 seconds, and the orders above decrypted normally.
 
 ## Not yet run
 
 - A manual session with MetaMask or a mobile wallet
-- The "different payer" outcome through the new web app (covered by contract tests)
+- The "different payer" outcome through the web app (run by script on testnet)
 - A full list of 50 warnings on testnet (measured on the local mock only)
-- Contract source verification
