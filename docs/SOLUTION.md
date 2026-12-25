@@ -18,7 +18,7 @@ We key on visible fields on purpose. If the buyer typed a full ID and the seller
 4. **Confirm.** The buyer decrypts the locked amount. Only if it equals the agreed amount are they shown where to pay.
 5. **Release.** The buyer marks paid. The seller matches name, amount and real bank balance, then releases.
 6. **Exceptions.** Unpaid orders expire back to the seller. Disputes go to a named arbiter.
-7. **Report.** If it goes wrong later, the seller reports that order. Two other sellers' reports block the payer.
+7. **Report.** If it goes wrong later, the seller reports that order. Two other sellers' reports, each reviewed by the admin, block the payer.
 
 Step 4 matters: a confidential transfer with too little balance moves zero without failing.
 
@@ -48,7 +48,7 @@ We will only claim the two transactions look alike after comparing the real test
 
 - A buyer can pass with one account and pay the large sum from another.
 - A mule on an unreported account passes.
-- Anyone who controls two seller keys can frame a payer by playing both sides with their own wallets. Seller admission is the real defence.
+- Anyone who controls two seller keys can report a payer twice. The reports count only if the admin's review passes them, so admission and review are the defence.
 - A buyer who falsely marks an order paid holds the seller's tokens until the buyer concedes or the arbiter decides.
 - A seller can report at most 10 orders in 90 days.
 - An order can be expired after one hour unless the buyer has marked it paid, so the app must have the buyer mark it paid before sending rupees.

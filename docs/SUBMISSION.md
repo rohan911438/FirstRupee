@@ -10,7 +10,7 @@ Fill every `[pending]` with a real link or number. Delete any claim that testnet
 | Who decrypts | Amounts: seller and buyer. Fingerprints and warnings: no wallet | Table in `docs/ARCHITECTURE.md` |
 | Works end to end | Solo and two-wallet orders through the web app on BSC testnet | `docs/TESTNET.md`, with transaction links |
 | UX | The judge's own wallet signs, encrypts and decrypts | https://firstrupee-five.vercel.app |
-| Mainnet readiness | Audited by us, tests in CI, threat table, known limits | `contracts/test`, [pending: CI run], `docs/ARCHITECTURE.md` |
+| Mainnet readiness | Audited by us, tests in CI, threat table, known limits | `contracts/test`, CI passing on `main`, `docs/ARCHITECTURE.md` |
 
 "Audited by us" means an internal review, not an independent audit. Say it that way.
 
@@ -26,7 +26,7 @@ Fill every `[pending]` with a real link or number. Delete any claim that testnet
 | 2:20 | Who can decrypt | "Addresses and timing are public. Payer details are not readable by any member." |
 | 2:40 | Limits | "It cannot prove money is clean or stop a freeze. A buyer can still send the large payment from a second account." |
 
-Testnet showed the same gas and log count at funding (`docs/TESTNET.md`). Say "at funding": later steps differ.
+Testnet showed the same log count and at most 24 gas of difference at funding (`docs/TESTNET.md`). Say "at funding": later steps differ.
 
 ## X thread
 

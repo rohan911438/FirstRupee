@@ -4,7 +4,7 @@ Status: deployed on BSC testnet (escrow `0x761905d41f63c1c98fa53be5d65fd40b9370a
 
 ## Measured so far
 
-Worst case `fund` (four other sellers, ten warnings each) on the local mock: about 2.39M HCU of 20M, depth 1.12M of 5M, 2.79M gas. This uses the mock token; the real testnet token still has to be measured.
+Worst case `fund` (four other sellers, ten warnings each) on the local mock: about 2.39M HCU of 20M, depth 1.12M of 5M, 2.79M gas. This uses the mock token. On testnet, with two warnings and the real token, `fund` used about 1.07M gas.
 
 ## Parts
 
@@ -24,7 +24,7 @@ A small server hands visitors test gas and tokens and runs a bot wallet for peop
 
 To release, the seller submits who sent the full payment, encrypted. If it equals the buyer's committed payer, the tokens go to the buyer; otherwise the contract holds them. The state is `Checked` either way, and only the seller and buyer can decrypt `held`. The seller gets one retry for a typing mistake. Held tokens move when the buyer concedes, the seller releases anyway, or the arbiter decides. The contract compares what the seller types; it does not read a bank.
 
-This version is on the `contracts-v2` branch and is not the one the website uses yet.
+This is the version deployed on testnet and used by the website.
 
 ## Who can decrypt
 
@@ -42,6 +42,8 @@ This version is on the `contracts-v2` branch and is not the one the website uses
 - Selling and warning are separate. Only admin-admitted sellers' warnings count. On the testnet demo any wallet may `join()` and sell; a production deployment would set that off.
 - The guard's escrow address is set once. The admin can add and remove sellers but cannot add a second reader.
 - A seller's own warnings are ignored; each other seller counts once; two are needed.
+- A warning counts only after the admin confirms it; unreviewed warnings lapse after 14 days.
+- Each seller has a daily limit on checks.
 - Warnings expire after 90 days, each seller has a cap, and entries can be revoked.
 - The guard is not open: an open guard could be queried with amount 1 to test guessed identities.
 
@@ -50,7 +52,7 @@ This version is on the `contracts-v2` branch and is not the one the website uses
 | Attack | Defence | Left over |
 | --- | --- | --- |
 | Guess identities through the guard | Only the one escrow calls it; checks happen inside orders | A seller with a second wallet can still probe, one order at a time. On the open testnet demo, anyone can |
-| False report | Paid order with tokens locked, two distinct sellers, expiry, revocation, seller removal | One person holding two seller keys can frame a payer; the tokens come back to them |
+| False report | Paid order with tokens locked, two distinct sellers, admin review, expiry, revocation, seller removal | The admin is trusted to review honestly |
 | Seller types a different identity | A mismatch locks zero of the seller's own tokens | The seller can still report only matched orders |
 | Buyer pays against empty escrow | Buyer decrypts the locked amount first | A buyer who skips the check |
 | Removed seller keeps querying | `fund` requires the sender to still be a seller; removal bans the wallet | Results they already saw |
@@ -59,7 +61,7 @@ This version is on the `contracts-v2` branch and is not the one the website uses
 
 ## What funding reveals
 
-Blocked and clean orders run the same code. On testnet, one of each against the same warning list each emitted 37 logs and used 1,038,390 gas (`docs/TESTNET.md`). Later steps are public and differ. The local mock cannot test this, because it stores plaintext values on chain.
+Blocked and clean orders run the same code. On testnet, repeat runs against the same warning list each emitted 37 logs and differed by at most 24 gas, around 1,068,600 (`docs/TESTNET.md`). Later steps are public and differ. The local mock cannot test this, because it stores plaintext values on chain.
 
 ## Main tests
 
