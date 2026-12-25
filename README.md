@@ -35,6 +35,7 @@
 | Codebase | [github.com/rohan911438/FirstRupee](https://github.com/rohan911438/FirstRupee) |
 | App website | [firstrupee-five.vercel.app](https://firstrupee-five.vercel.app) |
 | Video pitch (3 minutes) | To be added before submission |
+| Blog | [FirstRupee: check who is paying with ₹1, before the real money moves](https://dev.to/roan911/firstrupee-check-who-is-paying-with-1-before-the-real-money-moves-1jpj) |
 | X post | To be added before submission |
 
 ## Problem
