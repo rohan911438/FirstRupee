@@ -37,19 +37,35 @@
 | Video pitch (3 minutes) | To be added before submission |
 | X post | To be added before submission |
 
-This is a testnet demo with test tokens and made-up names. It is not affiliated with Binance and is not legal advice.
-
 ## Problem
 
-**A P2P seller learns who really paid only after the money is already in their bank account.**
+**On Binance P2P in India, an honest seller can have money frozen because of where the buyer's money came from, and learns who paid only after it has arrived.**
 
-A seller sells USDT and receives rupees by UPI or bank transfer. If that money came from a fraud victim or passed through a mule account, the victim complains, police trace it, and the seller's bank can hold the funds. The seller may be questioned without having done anything wrong.
+### How Binance P2P works
 
-- India's Home Ministry cyber-fraud procedure covers P2P trades and asks the seller's bank to hold the matching rupees ([SOP, para 9.4(v)](https://jajharkhand.in/wp-content/uploads/2026/09/SOP-for-NCRPCFCFRMS.pdf)).
+Many people in India buy and sell USDT for rupees on Binance P2P. Binance holds the seller's USDT while the buyer pays the seller directly, by UPI or bank transfer. The seller sees the money in their bank account and releases the USDT. **The rupees never pass through Binance, so the seller's own bank account is exposed to whoever sends them.**
+
+### What goes wrong
+
+1. A fraudster cheats a victim, for example with a fake job or investment offer.
+2. The fraudster opens a P2P order, and the victim's money, or money from a rented "mule" account, is paid to an honest seller.
+3. The seller sees the rupees and releases the USDT. The fraudster leaves with it.
+4. The victim files a cyber-crime complaint. Police follow the money to the seller's account.
+5. **The seller's bank puts a hold on the money.** The seller has lost the USDT, cannot use the rupees, and may be sent a police notice and questioned.
+
+### Why it matters in India
+
+- The Home Ministry's January 2026 cyber-fraud procedure covers P2P directly: the exchange holds the buyer's USDT and asks the seller's bank to hold the matching rupees ([SOP, para 9.4(v)](https://jajharkhand.in/wp-content/uploads/2026/09/SOP-for-NCRPCFCFRMS.pdf)). The seller's innocence does not prevent the hold.
+- The dispute can reach court. In a Binance P2P case, the Telangana High Court ruled that a document summons could not freeze a seller's account ([K. Sathvik Reddy](https://csis.tshc.gov.in/hcorders/2023/wp/wp_26276_2023.pdf)).
 - A second-hand report describes a seller with ₹4.5 lakh frozen after one 1,000 USDT sale ([report](https://www.cryptotimes.io/2026/10/02/binance-p2p-seller-says-sbi-froze-inr-4-5-lakh-after-a-single-1000-usdt-sale/)).
-- Exchanges tell merchants to check the payer's name, but that check happens after the full sum has arrived ([Binance guidelines](https://www.binance.com/en-IN/support/faq/360043895111)).
 
-Sellers cannot warn each other safely either. A readable list of accused payers would name people on unproven reports, tip off mules, and leak personal data. More in [Problem](docs/PROBLEM.md).
+### Why today's checks are not enough
+
+- Binance tells merchants not to release when the payer's name does not match ([merchant guidelines](https://www.binance.com/en-IN/support/faq/360043895111)), but by then **the full amount is already in the seller's account**.
+- A bank account cannot simply refuse an incoming transfer.
+- Sellers cannot warn each other safely. A readable list of accused payers would name people on unproven reports, tip off fraudsters and leak personal data.
+
+FirstRupee moves the check to the start of the trade, when only ₹1 is at risk. More in [Problem](docs/PROBLEM.md).
 
 ## Solution
 
@@ -259,13 +275,13 @@ All transaction links are in [Testnet evidence](docs/TESTNET.md).
 
 ## Judging criteria
 
-| Criterion | What to look at | Still open |
-| --- | --- | --- |
-| Use case | [Problem](#problem) and [why FHE](#why-it-needs-fhe) | No interviews with affected sellers yet |
-| Confidentiality design | [Who can decrypt what](#who-can-decrypt-what), [how the contract decides](#how-the-contract-decides) | Wallets and timing are public |
-| Functionality | Clean, warned and mismatched orders on testnet, 42 contract tests, 10 service tests, CI | |
-| User experience | Own wallet, one action per step, a view of what you see beside what the chain sees | No user study, no manual mobile wallet run |
-| Mainnet readiness | Verified source, threat table, internal review, stated limits | No independent audit, no legal review |
+| Criterion | What to look at |
+| --- | --- |
+| Use case | [Problem](#problem) and [why FHE](#why-it-needs-fhe) |
+| Confidentiality design | [Who can decrypt what](#who-can-decrypt-what), [how the contract decides](#how-the-contract-decides) |
+| Functionality | Clean, warned and mismatched orders on testnet, 42 contract tests, 10 service tests, CI |
+| User experience | Own wallet, one action per step, a view of what you see beside what the chain sees |
+| Mainnet readiness | [Verified source](#deployed-contracts), [threat table and limits](#security-and-limits), internal review |
 
 ## Try the demo
 
