@@ -10,10 +10,10 @@ Track: **Zama, Confidential Onchain Finance**. Deadline: 15 January 2027, 23:59 
 | App website | [firstrupee-five.vercel.app](https://firstrupee-five.vercel.app) |
 | BSC testnet deployment | [Contracts](CONTRACTS.md) |
 | Documentation | [Index](README.md) |
-| Video pitch, three minutes | To be added |
+| Video pitch | [Watch on YouTube (2 minutes)](https://youtu.be/JzObKezkLro) |
 | X post or article | [Six-post thread](https://x.com/Roan0i/status/2136505983031738484) |
 
-## Video script (three minutes, one narrator)
+## Video script (earlier three-minute draft)
 
 | Time | Screen | Words |
 | --- | --- | --- |
@@ -42,4 +42,4 @@ Posted: [the thread on X](https://x.com/Roan0i/status/2136505983031738484). The 
 - [ ] Open every link signed out
 - [ ] Record a backup video of a successful testnet run
 - [ ] Confirm the deadline and required items on HackQuest
-- [ ] Add the video link to the main README and to this file
+- [x] Add the video and X links to the main README and to this file

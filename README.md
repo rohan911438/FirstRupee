@@ -34,7 +34,7 @@
 | Network | BNB Smart Chain testnet (chain 97), Zama Protocol (FHEVM) |
 | Codebase | [github.com/rohan911438/FirstRupee](https://github.com/rohan911438/FirstRupee) |
 | App website | [firstrupee-five.vercel.app](https://firstrupee-five.vercel.app) |
-| Video pitch (3 minutes) | To be added before submission |
+| Video pitch | [Watch on YouTube (2 minutes)](https://youtu.be/JzObKezkLro) |
 | Blog | [FirstRupee: check who is paying with ₹1, before the real money moves](https://dev.to/roan911/firstrupee-check-who-is-paying-with-1-before-the-real-money-moves-1jpj) |
 | X thread | [1. The hook and the video](https://x.com/Roan0i/status/2136505983031738484)<br>[2. The problem](https://x.com/Roan0i/status/2136505985367937507)<br>[3. How it works](https://x.com/Roan0i/status/2136505987586781649)<br>[4. Private warnings](https://x.com/Roan0i/status/2136505989927206992)<br>[5. Testnet results](https://x.com/Roan0i/status/2136505992364068884)<br>[6. Links](https://x.com/Roan0i/status/2136505994398384204) |
 
