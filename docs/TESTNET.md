@@ -1,8 +1,17 @@
 # Testnet evidence
 
-BSC testnet (chain 97). Current contracts: [escrow](https://testnet.bscscan.com/address/0x761905d41f63c1c98fa53be5d65fd40b9370a2d6), [warning guard](https://testnet.bscscan.com/address/0x08134c9aa938134fffa18c25cc3d343500582d76). Token: Zama cUSDCMock.
+BNB Smart Chain testnet (chain 97). Contracts are listed in [Contracts](CONTRACTS.md). Every transaction below can be opened on BscScan.
 
-## Current contracts, 25 December 2026
+## Summary
+
+| Claim | Result |
+| --- | --- |
+| A matched, unwarned payer locks the full amount | 500.00 |
+| A warned or different payer locks nothing | 0.00 |
+| Clean and blocked funding look alike | Same log count, at most 24 gas apart |
+| A full order costs | About 2.5M gas |
+
+## Funding outcomes, current contracts, 25 December 2026
 
 Run by the project's own scripts with its own test wallets.
 
@@ -17,9 +26,41 @@ Run by the project's own scripts with its own test wallets.
 
 Clean and blocked orders differ by at most 24 gas, in either direction. Order #3, the first clean order by the demo bot, used 1,085,657 gas, a one-time cost of a first order.
 
-## Previous contracts, 24 December 2026
+## Gas per step
 
-The sections from here to the Zama note ran on the previous pair: [escrow](https://testnet.bscscan.com/address/0x42aae5f96bf7683ca13a3c050ff08fd4e81895b3), [warning guard](https://testnet.bscscan.com/address/0xf41452d4d305ff94ef071a0b7dc5de4909791a52).
+One clean order, current contracts.
+
+| Step | Gas | Transaction |
+| --- | --- | --- |
+| `openOrder` | 390,797 | [0x0063e196](https://testnet.bscscan.com/tx/0x0063e19654383a05355f6490edea0b937d8d10e715a9686832952cfd8e945d6d) |
+| `accept` | 284,615 | [0x35c5feac](https://testnet.bscscan.com/tx/0x35c5feac5ed7348287ac019f00acb2f0c8b2072a36d541650f4e210b00d56e8f) |
+| `fund` | 1,068,593 | [0x685ccc00](https://testnet.bscscan.com/tx/0x685ccc00347f1b8c9759d0f1238ce88fd37b6279b7ba86685a6cfd5fbb45f5cd) |
+| `markPaid` | 28,662 | [0x490026fe](https://testnet.bscscan.com/tx/0x490026febd6c16146111e21b7ec8414ec54a4e242a93e725433a15538bd4fbac) |
+| `release` | 762,482 | [0x073754bb](https://testnet.bscscan.com/tx/0x073754bb69f892e8f245976a8fe0b8fdc8fc3a53286e72bfac561e5de637492c) |
+| **Total** | **2,535,149** | About 0.00025 tBNB at 0.1 gwei |
+
+The steps come from two clean orders with identical code paths. Worst-case FHE compute is in [Architecture](ARCHITECTURE.md#compute-budget).
+
+## Timings
+
+| Operation | Measured |
+| --- | --- |
+| First encryption proof in the browser | 29 to 50 s |
+| Later proofs | 15 to 17 s |
+| User decryption in the browser | 4 to 8 s |
+| Scripted order, open to result | 61 to 90 s |
+
+Browser timings are from one laptop on 24 December. Scripted timings are from 25 December with transactions sent one after another.
+
+## Method
+
+- Orders are run by the project's own scripts and test wallets. They are not user traffic.
+- Warnings on the demo payer come from two project-run seller wallets (`server/src/seed.mjs`, then `contracts/scripts/confirm-warnings.mjs`).
+- A handful of measurements shows no visible difference. It is not a proof against every kind of analysis.
+
+# Earlier runs on the previous contracts, 24 December 2026
+
+Previous pair: [escrow](https://testnet.bscscan.com/address/0x42aae5f96bf7683ca13a3c050ff08fd4e81895b3), [warning guard](https://testnet.bscscan.com/address/0xf41452d4d305ff94ef071a0b7dc5de4909791a52). Kept because these are the runs through the web app.
 
 ## Orders run through the web app
 
@@ -34,23 +75,9 @@ An automated browser (headless Edge) ran the production build with an injected t
 
 The two warnings on the demo payer were recorded by two project-run seller wallets with `server/src/seed.mjs`.
 
-## Can an observer tell a blocked order from a clean one at funding?
-
-Orders #3 (clean) and #5 (warned) ran against the same warning list. Each `fund` used **1,038,390 gas** and emitted **37 logs**. This is one measurement of each, not a proof against every kind of analysis.
-
-What stays public: addresses, timing, order states, and everything after funding. A blocked order is never marked paid or released.
-
 ## The public site, from an empty wallet
 
 On the deployed site, a new wallet with no funds got test gas from the service, traded against the bot seller as order #8, decrypted 500.00 and was released. The wallet was injected by an automated browser.
-
-## Browser timings
-
-One laptop: first proof 29 to 50 s, later proofs 15 to 17 s, decryption call 4 to 8 s.
-
-## Earlier deployments
-
-Earlier versions ran the trade from a server. A release audit of those found two gaps (a removed seller could query warnings through older orders; a buyer could avoid a report by not marking paid), both fixed in the current contracts.
 
 ## Zama testnet delay seen on 24 December 2026
 
@@ -59,5 +86,5 @@ Orders funded up to 08:41 UTC decrypt in about 5 seconds. Values computed on cha
 ## Not yet run
 
 - A manual session with MetaMask or a mobile wallet
-- The "different payer" outcome through the web app (run by script on testnet)
+- The "different payer" outcome through the web app (run by script)
 - A full list of 50 warnings on testnet (measured on the local mock only)

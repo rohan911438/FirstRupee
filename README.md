@@ -328,7 +328,7 @@ What FirstRupee does **not** do:
 | `contracts/` | `FirstRupeeEscrow`, `WarningGuard`, tests and testnet scripts |
 | `server/` | Test funds and the counterparty bot ([notes](server/README.md)) |
 | `web/` | Wallet connection, in-browser encryption and decryption, order room ([notes](web/README.md)) |
-| `docs/` | [Problem](docs/PROBLEM.md), [Why](docs/WHY.md), [Solution](docs/SOLUTION.md), [Architecture](docs/ARCHITECTURE.md), [Testnet](docs/TESTNET.md), [Roadmap](docs/ROADMAP.md) |
+| `docs/` | [Documentation index](docs/README.md): [problem](docs/PROBLEM.md), [design](docs/ARCHITECTURE.md), [contracts](docs/CONTRACTS.md), [security](docs/SECURITY.md), [testnet evidence](docs/TESTNET.md) |
 
 ## Run it
 
