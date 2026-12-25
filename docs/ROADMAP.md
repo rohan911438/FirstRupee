@@ -16,7 +16,7 @@ Hackathon deadline: **15 January 2027, 23:59 UTC**.
 ## Before submission
 
 - [ ] Three-minute video
-- [ ] X post
+- [x] X post
 - [ ] Manual run with MetaMask
 - [ ] Every link checked while signed out
 

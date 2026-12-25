@@ -11,7 +11,7 @@ Track: **Zama, Confidential Onchain Finance**. Deadline: 15 January 2027, 23:59 
 | BSC testnet deployment | [Contracts](CONTRACTS.md) |
 | Documentation | [Index](README.md) |
 | Video pitch, three minutes | To be added |
-| X post or article | To be added |
+| X post or article | [Six-post thread](https://x.com/Roan0i/status/2136505983031738484) |
 
 ## Video script (three minutes, one narrator)
 
@@ -35,11 +35,11 @@ Say "at funding" when comparing clean and blocked transactions: later steps diff
 4. What it does not do: prove money is clean, stop a freeze, or catch a mule on an unreported account.
 5. Demo: https://firstrupee-five.vercel.app Code: https://github.com/rohan911438/FirstRupee #BNBPrivacyHackathon
 
-Check the official handles and hashtag on the event page before posting.
+Posted: [the thread on X](https://x.com/Roan0i/status/2136505983031738484). The text above was the earlier draft.
 
 ## Before submitting
 
 - [ ] Open every link signed out
 - [ ] Record a backup video of a successful testnet run
 - [ ] Confirm the deadline and required items on HackQuest
-- [ ] Add the video and X links to the main README and to this file
+- [ ] Add the video link to the main README and to this file
