@@ -328,8 +328,8 @@ export function Home() {
                 <ArrowRight size={18} />
               </span>
             </a>
-            <a className="btn btn-big btn-ghost" href="#story">
-              Watch it work
+            <a className="btn btn-big btn-ghost" href="#video">
+              Watch the 2-minute video
             </a>
           </p>
           <HeroDemo />
@@ -339,6 +339,21 @@ export function Home() {
           </button>
         </div>
       </div>
+
+      <section id="video" className="pitch" aria-labelledby="video-title">
+        <h2 id="video-title" className="section-title">
+          See it in two minutes. <span className="soft">The problem, then the fix.</span>
+        </h2>
+        {/* The captions are part of the picture, so the video needs no separate track. */}
+        <video controls playsInline preload="none" poster="/pitch-poster.jpg" width={1280} height={720} aria-describedby="video-about">
+          <source src="/pitch.mp4" type="video/mp4" />
+          <a href="/pitch.mp4">Download the video</a>
+        </video>
+        <p id="video-about" className="hint">
+          Meera sells crypto for rupees. The buyer names who will pay and sends ₹1, and the contract compares that with what her bank shows, without reading
+          either. Captions are on screen.
+        </p>
+      </section>
 
       <Seen className="compare">
         <h2 className="section-title">

@@ -623,8 +623,29 @@ h2,
   gap: var(--s-48);
   padding-block: var(--s-96);
 }
-.compare .soft {
+.compare .soft,
+.pitch .soft {
   display: block;
+}
+.pitch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-24);
+  padding-top: var(--s-96);
+  scroll-margin-top: var(--s-16);
+}
+.pitch video {
+  display: block;
+  justify-self: center;
+  width: min(100%, 80vh * 16 / 9);
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--indigo);
+}
+.pitch .hint {
+  max-width: var(--measure);
 }
 .compare-grid {
   display: grid;
