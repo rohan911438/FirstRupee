@@ -11,6 +11,7 @@ Track: **Zama, Confidential Onchain Finance**. Deadline: 15 January 2027, 23:59 
 | BSC testnet deployment | [Contracts](CONTRACTS.md) |
 | Documentation | [Index](README.md) |
 | Video pitch | [Watch on YouTube (2 minutes)](https://youtu.be/JzObKezkLro) |
+| Demo video | [Watch the walkthrough on YouTube (3 minutes)](https://youtu.be/NFytQfmGfNY) |
 | X post or article | [Six-post thread](https://x.com/Roan0i/status/2136505983031738484) |
 
 ## Video script (earlier three-minute draft)
